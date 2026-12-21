@@ -16,6 +16,8 @@ public class DiscordBot
     private readonly IconPackService _iconPacks;
     private readonly UsageMetricsService _metrics;
     private readonly UserSettingsService _users;
+    private readonly NewsService _news;
+    private int _newsWatchStarted;
     private int _packWatchStarted;
     private int _autoSyncStarted;
 
@@ -26,6 +28,8 @@ public class DiscordBot
         IconPackService iconPacks,
         UsageMetricsService metrics,
         UserSettingsService users,
+        NewsService news,
+        NewsCommand newsCommand,
         DpsmCommand dpsm,
         ModeCommand mode,
         LangCommand lang,
@@ -47,6 +51,7 @@ public class DiscordBot
         _iconPacks = iconPacks;
         _metrics = metrics;
         _users = users;
+        _news = news;
 
         _client = new DiscordSocketClient(new DiscordSocketConfig
         {
@@ -75,6 +80,7 @@ public class DiscordBot
             ["resetperks"] = resetPerks.Execute,
             ["iamnewbie"] = iAmNewbie.Execute,
             ["charperks"] = characterPerks.Execute,
+            ["news"] = newsCommand.Execute,
             ["scp"] = characterPerks.Execute,
             ["sex_with_albina"] = stupidUsers.Execute,
             ["gaysex_with_vlad"] = stupidUsers.Execute,
@@ -92,6 +98,7 @@ public class DiscordBot
         _client.Ready += RegisterSlashCommandsAsync;
         _client.Ready += StartAutoSync;
         _client.Ready += StartIconPackWatch;
+        _client.Ready += StartNewsWatch;
         _client.InteractionCreated += OnInteractionAsync;
         _interactions.InteractionExecuted += OnInteractionExecutedAsync;
         _client.MessageReceived += OnMessageAsync;
@@ -188,6 +195,37 @@ public class DiscordBot
                 }
 
                 await Task.Delay(TimeSpan.FromMinutes(15));
+            }
+        });
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Кожні 30 хвилин постить нові офіційні новини DBD у News:ChannelId.</summary>
+    private Task StartNewsWatch()
+    {
+        if (_config.NewsChannelId == 0 || Interlocked.Exchange(ref _newsWatchStarted, 1) == 1)
+            return Task.CompletedTask;
+
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                try
+                {
+                    var fresh = await _news.TakeUnpublishedAsync();
+                    if (fresh.Count > 0 && await _client.GetChannelAsync(_config.NewsChannelId) is IMessageChannel channel)
+                    {
+                        foreach (var item in fresh)
+                            await channel.SendMessageAsync(embed: NewsFormatter.SingleEmbed(item));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[NEWS] Auto post failed: {ex.Message}");
+                }
+
+                await Task.Delay(TimeSpan.FromMinutes(30));
             }
         });
 

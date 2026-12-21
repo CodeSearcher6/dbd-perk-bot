@@ -20,13 +20,15 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly ResetPerksCommand _resetPerks;
     private readonly IAmNewbieCommand _newbie;
     private readonly CharacterPerksCommand _charPerks;
+    private readonly NewsCommand _news;
 
     public SlashCommandsModule(
         DpsmCommand dpsm, ModeCommand mode, LangCommand lang, ProfileCommand profile,
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
-        IAmNewbieCommand newbie, CharacterPerksCommand charPerks)
+        IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news)
     {
+        _news = news;
         _dpsm = dpsm;
         _mode = mode;
         _lang = lang;
@@ -100,6 +102,10 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
 
     [SlashCommand("resetperks", "Reset your perk lists")]
     public Task ResetPerks() => Run(c => _resetPerks.Execute(c, ""));
+
+    [SlashCommand("news", "Latest Dead by Daylight news and patch notes")]
+    public Task News([Summary("count", "How many news (1-10)"), MinValue(1), MaxValue(10)] int count = 5)
+        => Run(c => _news.Execute(c, count.ToString()));
 
     [SlashCommand("help", "Show help")]
     public Task Help() => Run(c => _help.Execute(c, ""));

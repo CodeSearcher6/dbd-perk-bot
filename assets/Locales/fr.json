@@ -79,7 +79,11 @@
     "ProfileTipNew": "Astuce : sur un nouveau compte, lancez `/newbie`, puis ajoutez vos survivants avec `/ihave`.",
     "ProfileTip": "Astuce : utilisez `/donthave-perks` après `/build` pour n'avoir que vos atouts.",
     "KillerNotFound": "Tueur introuvable.",
-    "KillerNoData": "Aucun tueur dans le catalogue. Un admin peut lancer `/admin sync`."
+    "KillerNoData": "Aucun tueur dans le catalogue. Un admin peut lancer `/admin sync`.",
+    "NewsTitle": "📰 Actualités Dead by Daylight",
+    "NewsFooter": "Annonces officielles des développeurs sur Steam",
+    "NewsUnavailable": "Impossible de charger les actualités. Réessayez plus tard.",
+    "HelpNews": "`/news` — dernières actualités, patchs et événements de DBD"
   },
   "perks": {}
 }

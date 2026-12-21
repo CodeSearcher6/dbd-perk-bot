@@ -136,6 +136,43 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 4) { ... PRAGMA user_version = 4; }
+        if (version < 4)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Дрібний стан бота (напр. остання опублікована новина)
+                CREATE TABLE IF NOT EXISTS bot_state (
+                    key   TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+
+                PRAGMA user_version = 4;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 5) { ... PRAGMA user_version = 5; }
+    }
+
+    public string? GetState(string key)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT value FROM bot_state WHERE key = $k;";
+        cmd.Parameters.AddWithValue("$k", key);
+        return cmd.ExecuteScalar() as string;
+    }
+
+    public void SetState(string key, string value)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"INSERT INTO bot_state (key, value) VALUES ($k, $v)
+                            ON CONFLICT(key) DO UPDATE SET value = $v;";
+        cmd.Parameters.AddWithValue("$k", key);
+        cmd.Parameters.AddWithValue("$v", value);
+        cmd.ExecuteNonQuery();
     }
 }

@@ -79,7 +79,11 @@
     "ProfileTipNew": "Порада: якщо в тебе новий акаунт, виконай `/newbie`, а потім додавай персонажів через `/ihave`.",
     "ProfileTip": "Порада: `/donthave-perks` після `/build` допомагає бачити лише перки, які в тебе є.",
     "KillerNotFound": "Не знайшов такого вбивцю.",
-    "KillerNoData": "У базі ще немає вбивць. Адмін може виконати `/admin sync`."
+    "KillerNoData": "У базі ще немає вбивць. Адмін може виконати `/admin sync`.",
+    "NewsTitle": "📰 Новини Dead by Daylight",
+    "NewsFooter": "Офіційні оголошення розробників у Steam",
+    "NewsUnavailable": "Не вдалося отримати новини. Спробуй пізніше.",
+    "HelpNews": "`/news` — останні новини, патчі та івенти DBD"
   },
   "perks": {}
 }

@@ -19,6 +19,9 @@ public class BotConfig
     public string? IconPackFolder { get; }
     public string IconPackName { get; }
 
+    /// <summary>Канал, куди бот сам постить нові офіційні новини DBD. 0 — вимкнено.</summary>
+    public ulong NewsChannelId { get; }
+
     public BotConfig(IConfiguration config)
     {
         // Токен не зберігається в репозиторії. Джерела (пріоритет зверху вниз):
@@ -36,6 +39,7 @@ public class BotConfig
             System.Globalization.CultureInfo.InvariantCulture, out var h) ? h : 24;
         IconPackFolder = FirstNonEmpty(config["IconPack:SourceFolder"]);
         IconPackName = FirstNonEmpty(config["IconPack:Name"]) ?? "NightLight pack";
+        NewsChannelId = ParseId(config["News:ChannelId"]);
     }
 
     private static string? FirstNonEmpty(params string?[] values)

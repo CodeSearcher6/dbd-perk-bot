@@ -79,7 +79,11 @@
     "ProfileTipNew": "Tip: on a fresh account run `/newbie`, then add survivors with `/ihave`.",
     "ProfileTip": "Tip: use `/donthave-perks` after `/build` so builds only use perks you own.",
     "KillerNotFound": "Killer not found.",
-    "KillerNoData": "No killers in the catalog yet. An admin can run `/admin sync`."
+    "KillerNoData": "No killers in the catalog yet. An admin can run `/admin sync`.",
+    "NewsTitle": "📰 Dead by Daylight news",
+    "NewsFooter": "Official developer announcements on Steam",
+    "NewsUnavailable": "Could not load the news. Try again later.",
+    "HelpNews": "`/news` — latest DBD news, patches and events"
   },
   "perks": {}
 }
