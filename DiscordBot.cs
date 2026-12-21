@@ -35,7 +35,12 @@ public class DiscordBot
 
         _client = new DiscordSocketClient(new DiscordSocketConfig
         {
-            GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent
+            // Лише потрібні intents: Guilds для слеш-команд,
+            // повідомлення + MessageContent для старих "!" команд.
+            GatewayIntents = GatewayIntents.Guilds
+                | GatewayIntents.GuildMessages
+                | GatewayIntents.DirectMessages
+                | GatewayIntents.MessageContent
         });
         _interactions = new InteractionService(_client.Rest);
 
