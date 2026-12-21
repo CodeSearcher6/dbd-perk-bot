@@ -25,12 +25,18 @@ public class LocaleService
             }
         }
 
-        Console.WriteLine($"[LOCALE] Loaded languages: {string.Join(", ", _strings.Keys)}");
-        foreach (var (lang, map) in _strings)
+        Console.WriteLine("[LOCALE] Loaded: " +
+            string.Join(", ", _strings.Select(kv => $"{kv.Key} ({kv.Value.Count})")));
+
+        // Попередити лише про ключі, яких бракує порівняно з англійською
+        if (_strings.TryGetValue(_default, out var reference))
         {
-            Console.WriteLine($"[LOCALE:{lang}] Loaded {map.Count} strings");
-            foreach (var key in map.Keys)
-                Console.WriteLine($"  - {key}");
+            foreach (var (lang, map) in _strings.Where(kv => kv.Key != _default))
+            {
+                var missing = reference.Keys.Where(k => !map.ContainsKey(k)).ToList();
+                if (missing.Count > 0)
+                    Console.WriteLine($"[LOCALE:{lang}] Missing {missing.Count} keys: {string.Join(", ", missing)}");
+            }
         }
     }
 
