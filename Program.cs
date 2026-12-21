@@ -25,6 +25,7 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<PerkStore>();
         services.AddSingleton<CatalogSyncService>();
         services.AddSingleton<IconPackService>();
+        services.AddSingleton<UsageMetricsService>();
         services.AddSingleton<RandomService>();
         services.AddSingleton<BuildGenerator>();
         services.AddSingleton<ImageComposer>();

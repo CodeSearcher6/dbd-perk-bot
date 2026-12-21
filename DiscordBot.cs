@@ -14,6 +14,8 @@ public class DiscordBot
     private readonly Dictionary<string, Func<IBotContext, string, Task>> _textCommands;
     private readonly CatalogSyncService _catalogSync;
     private readonly IconPackService _iconPacks;
+    private readonly UsageMetricsService _metrics;
+    private readonly UserSettingsService _users;
     private int _packWatchStarted;
     private int _autoSyncStarted;
 
@@ -22,6 +24,8 @@ public class DiscordBot
         IServiceProvider services,
         CatalogSyncService catalogSync,
         IconPackService iconPacks,
+        UsageMetricsService metrics,
+        UserSettingsService users,
         DpsmCommand dpsm,
         ModeCommand mode,
         LangCommand lang,
@@ -41,6 +45,8 @@ public class DiscordBot
         _services = services;
         _catalogSync = catalogSync;
         _iconPacks = iconPacks;
+        _metrics = metrics;
+        _users = users;
 
         _client = new DiscordSocketClient(new DiscordSocketConfig
         {
@@ -194,8 +200,11 @@ public class DiscordBot
         await _interactions.ExecuteCommandAsync(ctx, _services);
     }
 
-    private static async Task OnInteractionExecutedAsync(ICommandInfo command, IInteractionContext ctx, IResult result)
+    private async Task OnInteractionExecutedAsync(ICommandInfo command, IInteractionContext ctx, IResult result)
     {
+        if (command is SlashCommandInfo slash)
+            RecordSlash(slash, ctx, result.IsSuccess);
+
         if (result.IsSuccess)
             return;
 
@@ -217,19 +226,48 @@ public class DiscordBot
         }
     }
 
+    /// <summary>Записує слеш-команду в метрики: назву і вибрані опції (без вкладень).</summary>
+    private void RecordSlash(SlashCommandInfo info, IInteractionContext ctx, bool success)
+    {
+        var name = string.IsNullOrEmpty(info.Module.SlashGroupName) ? info.Name : $"{info.Module.SlashGroupName} {info.Name}";
+
+        var options = new List<string>();
+        if (ctx.Interaction is SocketSlashCommand cmd)
+        {
+            IEnumerable<SocketSlashCommandDataOption> opts = cmd.Data.Options;
+            // для груп (/admin sync) опції вкладені в підкоманду
+            while (opts.Count() == 1 && opts.First().Type is ApplicationCommandOptionType.SubCommand or ApplicationCommandOptionType.SubCommandGroup)
+                opts = opts.First().Options;
+
+            foreach (var o in opts)
+                if (o.Type != ApplicationCommandOptionType.Attachment && o.Value != null)
+                    options.Add($"{o.Name}={o.Value}");
+        }
+
+        if (info.Name == "build")
+            options.Add($"mode={_users.GetMode(ctx.User.Id)}");
+
+        _metrics.Record(ctx.User.Id, ctx.Guild?.Id, name, options.Count > 0 ? string.Join(", ", options) : null, "slash", success);
+    }
+
     private async Task OnMessageAsync(SocketMessage msg)
     {
         if (msg.Author.IsBot) return;
         if (!CommandParser.TryParse(msg.Content, out var command, out var args)) return;
         if (!_textCommands.TryGetValue(command, out var handler)) return;
 
+        bool ok = true;
         try
         {
             await handler(new MessageBotContext(msg), args);
         }
         catch (Exception ex)
         {
+            ok = false;
             Console.WriteLine($"[COMMAND ERROR] !{command}: {ex}");
         }
+
+        var guildId = (msg.Channel as SocketGuildChannel)?.Guild.Id;
+        _metrics.Record(msg.Author.Id, guildId, "!" + command, null, "text", ok);
     }
 }

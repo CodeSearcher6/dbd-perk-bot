@@ -12,9 +12,12 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
     private readonly IconPackService _packs;
 
     private readonly BotConfig _config;
+    private readonly UsageMetricsService _metrics;
 
-    public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons, IconPackService packs, BotConfig config)
+    public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons, IconPackService packs, BotConfig config,
+        UsageMetricsService metrics)
     {
+        _metrics = metrics;
         _sync = sync;
         _checkIcons = checkIcons;
         _packs = packs;
@@ -97,11 +100,47 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
         }
     }
 
+    [SlashCommand("stats", "Bot usage: active players, popular commands and modes")]
+    public async Task Stats(
+        [Summary("days", "Period in days"), Choice("7 days", 7), Choice("30 days", 30), Choice("90 days", 90)]
+        int days = 7)
+    {
+        await DeferAsync();
+        await FollowupAsync(embed: StatsFormatter.ToEmbed(_metrics.GetStats(days)), allowedMentions: AllowedMentions.None);
+    }
+
     [SlashCommand("checkicons", "List perks without an icon")]
     public async Task CheckIcons()
     {
         await DeferAsync();
         await _checkIcons.Execute(new InteractionBotContext(Context.Interaction), "");
+    }
+}
+
+public static class StatsFormatter
+{
+    public static Embed ToEmbed(UsageStats s)
+    {
+        static string Lines<T>(List<(T, int)> items, Func<T, string> label) =>
+            items.Count == 0 ? "—" : string.Join("\n", items.Select((x, i) => $"`{i + 1}.` {label(x.Item1)} — **{x.Item2}**"));
+
+        // активність по днях: ▁▂▃▅▇
+        const string bars = "▁▂▃▄▅▆▇█";
+        int max = s.PerDay.Count == 0 ? 0 : s.PerDay.Max(d => d.Count);
+        var spark = max == 0 ? "—" : string.Concat(s.PerDay.Select(d => bars[(int)Math.Round((double)d.Count / max * (bars.Length - 1))]));
+
+        return new EmbedBuilder()
+            .WithColor(BotStyle.Embed)
+            .WithTitle($"📊 Bot usage — last {s.Days} days")
+            .AddField("Commands", $"**{s.TotalCommands}**", inline: true)
+            .AddField("Players", $"**{s.UniqueUsers}** (new: {s.NewUsers})", inline: true)
+            .AddField("Errors", $"**{s.Failures}**", inline: true)
+            .AddField("Activity by day", $"`{spark}`")
+            .AddField("Top commands", Lines(s.TopCommands, c => c.StartsWith("!") ? $"`{c}`" : $"`/{c}`"), inline: true)
+            .AddField("Most active players", Lines(s.TopUsers, id => $"<@{id}>"), inline: true)
+            .AddField("Popular choices", Lines(s.TopDetails, d => d))
+            .WithFooter("Only Discord IDs, commands and chosen options are stored — no message text.")
+            .Build();
     }
 }
 

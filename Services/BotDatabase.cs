@@ -112,6 +112,30 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 3) { ... PRAGMA user_version = 3; }
+        if (version < 3)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Метрики: хто, яку команду і коли. Без тексту повідомлень.
+                CREATE TABLE IF NOT EXISTS command_usage (
+                    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ts        TEXT NOT NULL,          -- UTC, ISO 8601
+                    user_id   INTEGER NOT NULL,
+                    guild_id  INTEGER,
+                    command   TEXT NOT NULL,          -- напр. build, admin sync
+                    detail    TEXT,                   -- вибрані опції, напр. mode=meta
+                    source    TEXT NOT NULL,          -- slash | text
+                    success   INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_usage_ts ON command_usage(ts);
+
+                PRAGMA user_version = 3;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 4) { ... PRAGMA user_version = 4; }
     }
 }
