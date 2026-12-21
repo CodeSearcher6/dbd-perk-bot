@@ -34,7 +34,7 @@ public class CharacterPerksCommand
 
         string query = Normalize(args);
 
-        var names = _store.SurvivorNames.ToList();
+        var names = _store.SurvivorNames.Concat(_store.KillerNames).ToList();
         var character = names.FirstOrDefault(name => Normalize(name) == query)
             ?? names.FirstOrDefault(name => Normalize(name).Contains(query));
 
@@ -44,7 +44,7 @@ public class CharacterPerksCommand
             return;
         }
 
-        var perks = _store.SurvivorPerks
+        var perks = _store.SurvivorPerks.Concat(_store.KillerPerks)
             .Where(p => string.Equals(p.name, character, StringComparison.OrdinalIgnoreCase))
             .Select(p => new Perk
             {

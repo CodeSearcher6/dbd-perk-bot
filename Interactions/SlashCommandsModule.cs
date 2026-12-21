@@ -86,7 +86,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     [SlashCommand("missing", "List the perks you don't have")]
     public Task Missing() => Run(c => _missing.Execute(c, ""));
 
-    [SlashCommand("ihave", "Add a survivor or a perk you own")]
+    [SlashCommand("ihave", "Add a survivor, killer or perk you own")]
     public Task IHave(
         [Summary("name", "Survivor or perk"), Autocomplete(typeof(SurvivorOrPerkAutocomplete))] string name)
         => Run(c => _ihave.Execute(c, name));
@@ -96,14 +96,14 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         [Summary("positions", "Perk positions from the last build, e.g. 1 3")] string positions)
         => Run(c => _dhtp.Execute(c, positions));
 
-    [SlashCommand("donthave-survivor", "Mark a survivor you don't have")]
+    [SlashCommand("donthave-survivor", "Mark a survivor or killer you don't have")]
     public Task DontHaveSurvivor(
-        [Summary("survivor"), Autocomplete(typeof(SurvivorAutocomplete))] string survivor)
+        [Summary("character", "Survivor or killer"), Autocomplete(typeof(CharacterAutocomplete))] string survivor)
         => Run(c => _dhtc.Execute(c, survivor));
 
-    [SlashCommand("survivor-perks", "Show a survivor's perks")]
+    [SlashCommand("survivor-perks", "Show a survivor's or killer's perks")]
     public Task SurvivorPerks(
-        [Summary("survivor"), Autocomplete(typeof(SurvivorAutocomplete))] string survivor)
+        [Summary("character", "Survivor or killer"), Autocomplete(typeof(CharacterAutocomplete))] string survivor)
         => Run(c => _charPerks.Execute(c, survivor));
 
     [SlashCommand("newbie", "Set your perks to a fresh account (base survivors only)")]

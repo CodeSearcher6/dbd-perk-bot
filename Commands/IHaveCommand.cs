@@ -30,8 +30,8 @@ public class IHaveCommand
         string query = args.Trim().ToLowerInvariant();
         var user = _users.GetSettings(ctx.UserId);
 
-        // ---------- TRY CHARACTER FIRST ----------
-        var names = _store.SurvivorNames.ToList();
+        // ---------- TRY CHARACTER FIRST (вижилі й вбивці) ----------
+        var names = _store.SurvivorNames.Concat(_store.KillerNames).ToList();
         var survivor = names.FirstOrDefault(c => c.Equals(query, StringComparison.OrdinalIgnoreCase))
             ?? names.FirstOrDefault(c => c.ToLower().Contains(query));
 
@@ -43,7 +43,7 @@ public class IHaveCommand
                 return;
             }
 
-            var perks = _store.SurvivorPerks
+            var perks = _store.SurvivorPerks.Concat(_store.KillerPerks)
                 .Where(p => p.name == survivor)
                 .Select(p => p.perk)
                 .ToList();
@@ -69,8 +69,9 @@ public class IHaveCommand
         }
 
         // ---------- IF NOT A SURVIVOR → TRY PERK ----------
-        var perk = _store.SurvivorPerks.FirstOrDefault(p => p.perk.Equals(query, StringComparison.OrdinalIgnoreCase))
-            ?? _store.SurvivorPerks.FirstOrDefault(p => p.perk.ToLower().Contains(query));
+        var allPerks = _store.SurvivorPerks.Concat(_store.KillerPerks).ToList();
+        var perk = allPerks.FirstOrDefault(p => p.perk.Equals(query, StringComparison.OrdinalIgnoreCase))
+            ?? allPerks.FirstOrDefault(p => p.perk.ToLower().Contains(query));
 
         if (perk == null)
         {

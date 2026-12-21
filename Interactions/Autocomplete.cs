@@ -55,7 +55,9 @@ public class SurvivorOrPerkAutocomplete : AutocompleteHandler
         IParameterInfo parameter, IServiceProvider services)
     {
         var store = services.GetRequiredService<PerkStore>();
-        var names = store.SurvivorNames.Concat(store.SurvivorPerks.Select(p => p.perk));
+        var names = store.SurvivorNames.Concat(store.KillerNames)
+            .Concat(store.SurvivorPerks.Select(p => p.perk))
+            .Concat(store.KillerPerks.Select(p => p.perk));
         return Task.FromResult(Suggest.From(autocompleteInteraction, names));
     }
 }

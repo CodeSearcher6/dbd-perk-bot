@@ -100,7 +100,12 @@ public class DpsmCommand
         await _buildGate.WaitAsync();
         try
         {
-            var perks = _generator.GenerateKiller(killer);
+            var perks = _generator.GenerateKiller(killer, ctx.UserId);
+
+            // щоб /donthave-perks працював і для білдів вбивці
+            var user = _users.GetSettings(ctx.UserId);
+            user.LastRolledPerks = perks.Select(p => p.Name).ToList();
+            await _users.SaveAsync(ctx.UserId);
             var title = killer != null ? $"{killer} Build" : "Random Killer Build";
 
             var stream = await _image.ComposeCharacterPerksAsync(title, perks);

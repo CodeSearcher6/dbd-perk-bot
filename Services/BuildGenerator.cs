@@ -88,12 +88,19 @@ public class BuildGenerator
     /// <summary>
     /// Білд вбивці: 4 випадкові перки вбивць. Якщо вказано вбивцю — один перк обов'язково його власний.
     /// </summary>
-    public List<Perk> GenerateKiller(string? killer)
+    public List<Perk> GenerateKiller(string? killer, ulong userId = 0)
     {
         var all = _perkStore.KillerPerks
             .GroupBy(p => p.perk)
             .Select(g => g.First())
             .ToList();
+
+        // перки, яких гравець не має, не пропонуємо; якщо він позначив свої перки вбивць — беремо лише їх
+        var u = _users.GetSettings(userId);
+        all = all.Where(p => !u.MissingPerks.Contains(p.perk)).ToList();
+        var owned = all.Where(p => p.IsGeneral || u.OwnedPerks.Contains(p.perk)).ToList();
+        if (owned.Count(p => !p.IsGeneral) > 0 && owned.Count >= 4)
+            all = owned;
 
         var result = new List<PerkMeta>();
         if (!string.IsNullOrWhiteSpace(killer))

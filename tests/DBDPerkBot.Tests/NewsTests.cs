@@ -162,3 +162,69 @@ public class DefaultSettingsTests
         Assert.False(bot.FeatureOn("guide"));
     }
 }
+
+public class KillerOwnershipTests
+{
+    private static (TestEnv Env, PerkStore Store, UserSettingsService Users) Setup()
+    {
+        var env = new TestEnv();
+        var store = env.Store();
+        using (var conn = env.Db.Open())
+        using (var tx = conn.BeginTransaction())
+        {
+            foreach (var (perk, killer) in new[]
+            {
+                ("A Nurse's Calling", "The Nurse"), ("Stridor", "The Nurse"), ("Thanatophobia", "The Nurse"),
+                ("Brutal Strength", "The Trapper"), ("Agitation", "The Trapper"), ("Unnerving Presence", "The Trapper"),
+                ("Bitter Murmur", "General"), ("Deerstalker", "General"), ("Distressing", "General"),
+            })
+                PerkStore.UpsertPerk(conn, tx, perk, "killer", killer, perk);
+            tx.Commit();
+        }
+        store.Reload();
+        return (env, store, new UserSettingsService(env.Db));
+    }
+
+    [Fact]
+    public async Task IHaveAndDontHaveWorkForKillers()
+    {
+        var (env, store, users) = Setup();
+        using var _ = env;
+        var loc = new LocaleService();
+        var ctx = new FakeCtx();
+
+        await new IHaveCommand(users, store, loc).Execute(ctx, "nurse");
+        var u = users.GetSettings(ctx.UserId);
+        Assert.Contains("The Nurse", u.OwnedSurvivors);
+        Assert.Contains("Stridor", u.OwnedPerks);
+
+        await new IHaveCommand(users, store, loc).Execute(ctx, "brutal strength");
+        Assert.Contains("Brutal Strength", u.OwnedPerks);
+
+        await new DhtcCommand(users, store, loc).Execute(ctx, "The Nurse");
+        Assert.Contains("Stridor", u.MissingPerks);
+        Assert.DoesNotContain("Stridor", u.OwnedPerks);
+        Assert.Contains("The Nurse", u.MissingSurvivors);
+    }
+
+    [Fact]
+    public void KillerBuildSkipsMissingAndUsesOwned()
+    {
+        var (env, store, users) = Setup();
+        using var _ = env;
+        var u = users.GetSettings(5);
+        u.OwnedPerks.Add("Brutal Strength");
+        u.OwnedPerks.Add("Agitation");
+        u.MissingPerks.Add("Bitter Murmur");
+
+        var generator = new BuildGenerator(store, new RandomService(), users);
+        for (int i = 0; i < 20; i++)
+        {
+            var build = generator.GenerateKiller(null, 5).Select(p => p.Name).ToList();
+            Assert.Equal(4, build.Distinct().Count());
+            Assert.DoesNotContain("Bitter Murmur", build);
+            // лише позначений перк + загальні
+            Assert.All(build, p => Assert.Contains(p, new[] { "Brutal Strength", "Agitation", "Deerstalker", "Distressing" }));
+        }
+    }
+}

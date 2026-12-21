@@ -30,7 +30,7 @@ public class DhtcCommand
 
         // Регістр і точне написання не важливі
         var query = args.Trim();
-        var names = _store.SurvivorNames.ToList();
+        var names = _store.SurvivorNames.Concat(_store.KillerNames).ToList();
         string name = names.FirstOrDefault(n => n.Equals(query, StringComparison.OrdinalIgnoreCase))
             ?? names.FirstOrDefault(n => n.Contains(query, StringComparison.OrdinalIgnoreCase))
             ?? query;
@@ -43,7 +43,7 @@ public class DhtcCommand
             return;
         }
 
-        var perks = _store.SurvivorPerks
+        var perks = _store.SurvivorPerks.Concat(_store.KillerPerks)
             .Where(p => !p.IsGeneral && p.name == name)
             .Select(p => p.perk)
             .ToList();
