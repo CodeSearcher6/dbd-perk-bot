@@ -4,9 +4,11 @@ public class HelpCommand
 {
     private readonly LocaleService _loc;
     private readonly UserSettingsService _users;
+    private readonly BotConfig _config;
 
-    public HelpCommand(LocaleService loc, UserSettingsService users)
+    public HelpCommand(LocaleService loc, UserSettingsService users, BotConfig config)
     {
+        _config = config;
         _loc = loc;
         _users = users;
     }
@@ -14,7 +16,10 @@ public class HelpCommand
     public async Task Execute(IBotContext ctx, string args)
     {
         var lang = _users.GetLang(ctx.UserId);
-        string Lines(params string[] keys) => string.Join("\n", keys.Select(k => _loc.T(lang, k)));
+        // Вимкнені Pro-фічі не показуємо
+        string Lines(params string[] keys) => string.Join("\n", keys
+            .Where(k => !(k == "HelpGuide" && !_config.FeatureOn("guide")) && !(k == "HelpNews" && !_config.FeatureOn("news")))
+            .Select(k => _loc.T(lang, k)));
 
         var embed = new EmbedBuilder()
             .WithTitle(_loc.T(lang, "HelpTitle"))

@@ -23,22 +23,17 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly MetaCommand _meta;
     private readonly ChallengeCommand _challenge;
     private readonly BestBuildCommand _best;
-    private readonly GuideCommand _guide;
-    private readonly NewsCommand _news;
 
     public SlashCommandsModule(
         DpsmCommand dpsm, ModeCommand mode, LangCommand lang, ProfileCommand profile,
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
-        IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news,
-        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best,
-        GuideCommand guide)
+        IAmNewbieCommand newbie, CharacterPerksCommand charPerks,
+        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best)
     {
-        _guide = guide;
         _best = best;
         _meta = meta;
         _challenge = challenge;
-        _news = news;
         _dpsm = dpsm;
         _mode = mode;
         _lang = lang;
@@ -69,10 +64,6 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     [SlashCommand("best", "Best build from the perks you own, with why it works")]
     public Task Best([Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
         => Run(c => _best.Execute(c, role));
-
-    [SlashCommand("guide", "AI guide: how to play as / against a character, tips for beginners")]
-    public Task Guide([Summary("character"), Autocomplete(typeof(CharacterAutocomplete))] string character)
-        => Run(c => _guide.Execute(c, character));
 
     [SlashCommand("lang", "Show or change the bot language")]
     public Task Lang(
@@ -120,10 +111,6 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
 
     [SlashCommand("resetperks", "Reset your perk lists")]
     public Task ResetPerks() => Run(c => _resetPerks.Execute(c, ""));
-
-    [SlashCommand("news", "Latest Dead by Daylight news and patch notes")]
-    public Task News([Summary("count", "How many news (1-10)"), MinValue(1), MaxValue(10)] int count = 5)
-        => Run(c => _news.Execute(c, count.ToString()));
 
     [SlashCommand("meta", "Community meta: most used perks in popular builds, and what's popular here")]
     public Task Meta(

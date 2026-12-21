@@ -25,8 +25,22 @@ public class BotConfig
     /// <summary>Канал для автопосту білда тижня (щопонеділка). 0 — вимкнено.</summary>
     public ulong ChallengeChannelId { get; }
 
+    /// <summary>
+    /// Фічі "Ada Bot Pro": код є, але команди не реєструються, поки Pro:Enabled = false.
+    /// Список — Pro:Features (напр. ["guide"]).
+    /// </summary>
+    public bool ProEnabled { get; }
+    public IReadOnlySet<string> ProFeatures { get; }
+
+    /// <summary>Чи увімкнена фіча: звичайні завжди, Pro — лише якщо Pro:Enabled.</summary>
+    public bool FeatureOn(string feature) => ProEnabled || !ProFeatures.Contains(feature);
+
     public BotConfig(IConfiguration config)
     {
+        ProEnabled = bool.TryParse(config["Pro:Enabled"], out var pro) && pro;
+        ProFeatures = config.GetSection("Pro:Features").GetChildren()
+            .Select(c => c.Value).OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // Токен не зберігається в репозиторії. Джерела (пріоритет зверху вниз):
         //   змінна оточення DISCORD_TOKEN або Discord__Token, appsettings.Local.json
         Token = FirstNonEmpty(Environment.GetEnvironmentVariable("DISCORD_TOKEN"), config["Discord:Token"])

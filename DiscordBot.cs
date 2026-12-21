@@ -121,6 +121,14 @@ public class DiscordBot
 
         await _interactions.AddModulesAsync(Assembly.GetEntryAssembly(), _services);
 
+        // Pro-фічі (Pro:Features) без Pro:Enabled не працюють і як "!" команди
+        foreach (var feature in new[] { "guide", "news" })
+            if (!_config.FeatureOn(feature))
+            {
+                _textCommands.Remove(feature);
+                Console.WriteLine($"[PRO] /{feature} is a Pro feature and is turned off (Pro:Enabled = false)");
+            }
+
         _client.Ready += RegisterSlashCommandsAsync;
         _client.Ready += StartAutoSync;
         _client.Ready += StartIconPackWatch;
@@ -142,18 +150,31 @@ public class DiscordBot
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Модулі, які реєструємо в Discord. Модулі з [DontAutoRegister] (GuideModule, NewsModule) —
+    /// лише якщо їхня фіча увімкнена (див. Pro:Enabled / Pro:Features).
+    /// </summary>
+    private ModuleInfo[] EnabledModules()
+    {
+        var gated = new Dictionary<string, string> { [nameof(GuideModule)] = "guide", [nameof(NewsModule)] = "news" };
+        return _interactions.Modules
+            .Where(m => m.Parent == null)
+            .Where(m => !gated.TryGetValue(m.Name, out var feature) || _config.FeatureOn(feature))
+            .ToArray();
+    }
+
     private async Task RegisterSlashCommandsAsync()
     {
         // Команди для конкретного сервера з'являються одразу, глобальні — до години.
         if (_config.GuildId != 0)
         {
-            await _interactions.RegisterCommandsToGuildAsync(_config.GuildId);
-            Console.WriteLine($"[Slash] Registered {_interactions.SlashCommands.Count} commands to guild {_config.GuildId}");
+            await _interactions.AddModulesToGuildAsync(_config.GuildId, true, EnabledModules());
+            Console.WriteLine($"[Slash] Registered {EnabledModules().Sum(m => m.SlashCommands.Count)} commands to guild {_config.GuildId}");
         }
         else
         {
-            await _interactions.RegisterCommandsGloballyAsync();
-            Console.WriteLine($"[Slash] Registered {_interactions.SlashCommands.Count} commands globally");
+            await _interactions.AddModulesGloballyAsync(true, EnabledModules());
+            Console.WriteLine($"[Slash] Registered {EnabledModules().Sum(m => m.SlashCommands.Count)} commands globally");
         }
     }
 
@@ -233,7 +254,7 @@ public class DiscordBot
     /// <summary>Кожні 30 хвилин постить нові офіційні новини DBD у News:ChannelId.</summary>
     private Task StartNewsWatch()
     {
-        if (_config.NewsChannelId == 0 || Interlocked.Exchange(ref _newsWatchStarted, 1) == 1)
+        if (_config.NewsChannelId == 0 || !_config.FeatureOn("news") || Interlocked.Exchange(ref _newsWatchStarted, 1) == 1)
             return Task.CompletedTask;
 
         _ = Task.Run(async () =>
