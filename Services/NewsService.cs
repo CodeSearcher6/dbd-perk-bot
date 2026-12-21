@@ -30,10 +30,13 @@ public class NewsService
     private DateTime _cachedAt = DateTime.MinValue;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public NewsService(BotDatabase db)
+    public NewsService(BotDatabase db) : this(db, new HttpClientHandler()) { }
+
+    /// <summary>Для тестів: можна підставити фейковий HTTP, щоб не ходити в Steam.</summary>
+    internal NewsService(BotDatabase db, HttpMessageHandler handler)
     {
         _db = db;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("AdaBongDiscordBot/1.0");
     }
 
@@ -136,6 +139,11 @@ public class NewsService
             return "https://clan.akamai.steamstatic.com/images" + m.Groups[1].Value;
 
         m = Regex.Match(raw, @"\[img\](https?://[^\[]+)\[/img\]", RegexOptions.IgnoreCase);
+        if (m.Success)
+            return m.Groups[1].Value;
+
+        // новий формат Steam: [img src="https://..."][/img]
+        m = Regex.Match(raw, @"\[img\s+src=""?(https?://[^""\]\s]+)", RegexOptions.IgnoreCase);
         return m.Success ? m.Groups[1].Value : null;
     }
 }
