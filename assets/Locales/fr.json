@@ -152,7 +152,19 @@
     "CollectionIntroSurvivor": "Coche les survivants que tu possèdes. Les changements sont enregistrés après chaque liste. Inutile de cocher les survivants de base (Dwight, Meg, Claudette, Jake).",
     "CollectionIntroKiller": "Coche les tueurs que tu possèdes. Les changements sont enregistrés après chaque liste.",
     "CollectionSaved": "✅ Enregistré : tu en as {0} sur {1} dans cette liste.",
-    "HelpCollection": "`/collection` — cases à cocher pour marquer rapidement tous tes survivants ou tueurs"
+    "HelpCollection": "`/collection` — cases à cocher pour marquer rapidement tous tes survivants ou tueurs",
+    "PerkUsage": "Indique un atout : `/perk name:Dead Hard`",
+    "PerkNoDescription": "Description indisponible pour le moment.",
+    "PerkOwner": "Personnage",
+    "PerkRoleKiller": "tueur",
+    "PerkRoleSurvivor": "survivant",
+    "PerkYou": "Toi",
+    "PerkStatusOwned": "✅ possédé",
+    "PerkStatusMissing": "❌ manquant",
+    "PerkStatusUnknown": "❔ non indiqué",
+    "PerkRoles": "Utile pour",
+    "PerkOtz": "Otzdarva",
+    "HelpPerk": "`/perk` — icône et description d'un atout, à qui il appartient et sa popularité"
   },
   "perks": {}
 }

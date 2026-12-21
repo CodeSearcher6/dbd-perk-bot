@@ -152,7 +152,19 @@
     "CollectionIntroSurvivor": "Відміть вижилих, які в тебе є. Зміни зберігаються одразу після кожного списку. Базових (Дуайт, Мег, Клодетт, Джейк) відмічати не треба.",
     "CollectionIntroKiller": "Відміть вбивць, які в тебе є. Зміни зберігаються одразу після кожного списку.",
     "CollectionSaved": "✅ Збережено: у цьому списку в тебе {0} з {1}.",
-    "HelpCollection": "`/collection` — меню з галочками: швидко відміть усіх своїх вижилих або вбивць"
+    "HelpCollection": "`/collection` — меню з галочками: швидко відміть усіх своїх вижилих або вбивць",
+    "PerkUsage": "Вкажи перк: `/perk name:Dead Hard`",
+    "PerkNoDescription": "Опис зараз недоступний.",
+    "PerkOwner": "Чий",
+    "PerkRoleKiller": "вбивця",
+    "PerkRoleSurvivor": "вижилий",
+    "PerkYou": "У тебе",
+    "PerkStatusOwned": "✅ є",
+    "PerkStatusMissing": "❌ немає",
+    "PerkStatusUnknown": "❔ не позначено",
+    "PerkRoles": "Для чого",
+    "PerkOtz": "Отздарва",
+    "HelpPerk": "`/perk` — іконка й опис перка, чий він і наскільки популярний"
   },
   "perks": {}
 }

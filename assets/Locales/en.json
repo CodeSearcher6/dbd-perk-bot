@@ -152,7 +152,19 @@
     "CollectionIntroSurvivor": "Tick the survivors you own. Changes are saved right after each list. Base survivors (Dwight, Meg, Claudette, Jake) don't need ticking.",
     "CollectionIntroKiller": "Tick the killers you own. Changes are saved right after each list.",
     "CollectionSaved": "✅ Saved: you own {0} of {1} in this list.",
-    "HelpCollection": "`/collection` — tick boxes to quickly mark all your survivors or killers"
+    "HelpCollection": "`/collection` — tick boxes to quickly mark all your survivors or killers",
+    "PerkUsage": "Name a perk: `/perk name:Dead Hard`",
+    "PerkNoDescription": "Description is unavailable right now.",
+    "PerkOwner": "Owner",
+    "PerkRoleKiller": "killer",
+    "PerkRoleSurvivor": "survivor",
+    "PerkYou": "You",
+    "PerkStatusOwned": "✅ owned",
+    "PerkStatusMissing": "❌ missing",
+    "PerkStatusUnknown": "❔ not marked",
+    "PerkRoles": "Good for",
+    "PerkOtz": "Otzdarva",
+    "HelpPerk": "`/perk` — perk icon and description, whose it is and how popular"
   },
   "perks": {}
 }

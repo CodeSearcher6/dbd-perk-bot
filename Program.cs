@@ -33,6 +33,8 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<ChallengeCommand>();
         services.AddSingleton<BestBuildCommand>();
         services.AddSingleton<CollectionService>();
+        services.AddSingleton<PerkInfoService>();
+        services.AddSingleton<PerkCommand>();
         services.AddSingleton<GuideService>();
         services.AddSingleton<GuideCommand>();
         services.AddSingleton<RandomService>();

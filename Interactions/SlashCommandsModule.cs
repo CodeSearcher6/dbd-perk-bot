@@ -23,14 +23,17 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly MetaCommand _meta;
     private readonly ChallengeCommand _challenge;
     private readonly BestBuildCommand _best;
+    private readonly PerkCommand _perk;
 
     public SlashCommandsModule(
         DpsmCommand dpsm, ModeCommand mode, LangCommand lang, ProfileCommand profile,
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
         IAmNewbieCommand newbie, CharacterPerksCommand charPerks,
-        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best)
+        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best,
+        PerkCommand perk)
     {
+        _perk = perk;
         _best = best;
         _meta = meta;
         _challenge = challenge;
@@ -54,6 +57,13 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         await command(new InteractionBotContext(Context.Interaction));
     }
 
+    /// <summary>Особисті команди (профіль, колекція, налаштування): відповідь бачить лише автор.</summary>
+    private async Task RunPrivate(Func<IBotContext, Task> command)
+    {
+        await DeferAsync(ephemeral: true);
+        await command(new InteractionBotContext(Context.Interaction, ephemeral: true));
+    }
+
     [SlashCommand("build", "Generate a survivor or killer build")]
     public Task Build(
         [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor",
@@ -65,11 +75,15 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     public Task Best([Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
         => Run(c => _best.Execute(c, role));
 
+    [SlashCommand("perk", "Perk info: icon, description, owner and how popular it is")]
+    public Task Perk([Summary("name"), Autocomplete(typeof(PerkAutocomplete))] string name)
+        => Run(c => _perk.Execute(c, name));
+
     [SlashCommand("lang", "Show or change the bot language")]
     public Task Lang(
         [Summary("language"), Choice("Українська", "ua"), Choice("English", "en"), Choice("Français", "fr")]
         string language = "")
-        => Run(c => _lang.Execute(c, language));
+        => RunPrivate(c => _lang.Execute(c, language));
 
     [SlashCommand("mode", "Show or change the build mode")]
     public Task Mode(
@@ -78,28 +92,28 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
          Choice("streamer", "streamer"), Choice("solo (Otzdarva)", "solo"),
          Choice("for teams (Otzdarva)", "forteams"), Choice("advanced (Otzdarva)", "advanced")]
         string mode = "")
-        => Run(c => _mode.Execute(c, mode));
+        => RunPrivate(c => _mode.Execute(c, mode));
 
     [SlashCommand("profile", "Show your profile")]
-    public Task Profile() => Run(c => _profile.Execute(c, ""));
+    public Task Profile() => RunPrivate(c => _profile.Execute(c, ""));
 
     [SlashCommand("missing", "List the perks you don't have")]
-    public Task Missing() => Run(c => _missing.Execute(c, ""));
+    public Task Missing() => RunPrivate(c => _missing.Execute(c, ""));
 
     [SlashCommand("ihave", "Add a survivor, killer or perk you own")]
     public Task IHave(
         [Summary("name", "Survivor or perk"), Autocomplete(typeof(SurvivorOrPerkAutocomplete))] string name)
-        => Run(c => _ihave.Execute(c, name));
+        => RunPrivate(c => _ihave.Execute(c, name));
 
     [SlashCommand("donthave-perks", "Mark perks from your last build you don't have")]
     public Task DontHavePerks(
         [Summary("positions", "Perk positions from the last build, e.g. 1 3")] string positions)
-        => Run(c => _dhtp.Execute(c, positions));
+        => RunPrivate(c => _dhtp.Execute(c, positions));
 
     [SlashCommand("donthave-survivor", "Mark a survivor or killer you don't have")]
     public Task DontHaveSurvivor(
         [Summary("character", "Survivor or killer"), Autocomplete(typeof(CharacterAutocomplete))] string survivor)
-        => Run(c => _dhtc.Execute(c, survivor));
+        => RunPrivate(c => _dhtc.Execute(c, survivor));
 
     [SlashCommand("survivor-perks", "Show a survivor's or killer's perks")]
     public Task SurvivorPerks(
@@ -107,10 +121,10 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         => Run(c => _charPerks.Execute(c, survivor));
 
     [SlashCommand("newbie", "Set your perks to a fresh account (base survivors only)")]
-    public Task Newbie() => Run(c => _newbie.Execute(c, ""));
+    public Task Newbie() => RunPrivate(c => _newbie.Execute(c, ""));
 
     [SlashCommand("resetperks", "Reset your perk lists")]
-    public Task ResetPerks() => Run(c => _resetPerks.Execute(c, ""));
+    public Task ResetPerks() => RunPrivate(c => _resetPerks.Execute(c, ""));
 
     [SlashCommand("meta", "Community meta: most used perks in popular builds, and what's popular here")]
     public Task Meta(
@@ -125,6 +139,6 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         => Run(c => _challenge.Execute(c, $"{action} {role}"));
 
     [SlashCommand("help", "Show help")]
-    public Task Help() => Run(c => _help.Execute(c, ""));
+    public Task Help() => RunPrivate(c => _help.Execute(c, ""));
 
 }
