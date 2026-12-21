@@ -22,7 +22,8 @@
 | ♻️ `/resetperks` | `!resetperks` | Скинути списки перків. |
 | 👤 `/profile` | `!profile` | Профіль гравця. |
 | 🆘 `/help` | `!help` | Довідка. |
-| 🛠️ `/checkicons` | `!checkicons` | (адмін) Перевірити відсутні іконки. |
+| 🔄 `/admin sync` | — | (адмін) Додати нових персонажів, вбивць, перки й іконки. |
+| 🛠️ `/admin checkicons` | `!checkicons` | (адмін) Показати перки без іконок. |
 
 ---
 
@@ -59,6 +60,17 @@
    dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
    ```
    Для Linux-хостингу заміни `win-x64` на `linux-x64`.
+
+### 🔄 Нові персонажі та іконки
+
+Каталог персонажів і перків оновлюється однією командою, без ручного редагування JSON:
+
+- у Discord: `/admin sync` (лише для адміністраторів сервера);
+- у консолі: `dotnet run -- sync` (бот не підключається до Discord, просто оновлює базу).
+
+Дані беруться з відкритого [DBD API](https://dbd.tricky.lol), а іконки перків — з [вікі DBD](https://deadbydaylight.wiki.gg). Нові іконки зберігаються в `data/icons`. Якщо для зовсім нового перка іконки ще немає, покладіть PNG у `data/icons` або `assets/Perks` з назвою, як у `/admin checkicons`.
+
+Бот також сам перевіряє оновлення раз на добу (`Catalog:AutoSyncHours`, `0` вимикає) і пише в лог-канал (`Discord:LogChannelId`), кого додав.
 
 ### 🗄️ Дані
 
