@@ -18,6 +18,13 @@ public class DiscordBot
     private readonly UserSettingsService _users;
     private readonly NewsService _news;
     private int _newsWatchStarted;
+    private int _challengeWatchStarted;
+    private readonly ChallengeCommand _challengeCommand;
+    private readonly ChallengeService _challenges;
+    private readonly PerkStore _store;
+    private readonly ImageComposer _image;
+    private readonly LocaleService _loc;
+    private readonly BotDatabase _db;
     private int _packWatchStarted;
     private int _autoSyncStarted;
 
@@ -44,8 +51,20 @@ public class DiscordBot
         StupidUsersCommand stupidUsers,
         IAmNewbieCommand iAmNewbie,
         CharacterPerksCommand characterPerks,
-        MetaCommand meta)
+        MetaCommand meta,
+        ChallengeCommand challenge,
+        ChallengeService challenges,
+        PerkStore store,
+        ImageComposer image,
+        LocaleService loc,
+        BotDatabase db)
     {
+        _db = db;
+        _challengeCommand = challenge;
+        _challenges = challenges;
+        _store = store;
+        _image = image;
+        _loc = loc;
         _config = config;
         _services = services;
         _catalogSync = catalogSync;
@@ -82,6 +101,7 @@ public class DiscordBot
             ["iamnewbie"] = iAmNewbie.Execute,
             ["charperks"] = characterPerks.Execute,
             ["meta"] = meta.Execute,
+            ["challenge"] = challenge.Execute,
             ["news"] = newsCommand.Execute,
             ["scp"] = characterPerks.Execute,
             ["sex_with_albina"] = stupidUsers.Execute,
@@ -101,6 +121,7 @@ public class DiscordBot
         _client.Ready += StartAutoSync;
         _client.Ready += StartIconPackWatch;
         _client.Ready += StartNewsWatch;
+        _client.Ready += StartChallengeWatch;
         _client.InteractionCreated += OnInteractionAsync;
         _interactions.InteractionExecuted += OnInteractionExecutedAsync;
         _client.MessageReceived += OnMessageAsync;
@@ -154,6 +175,8 @@ public class DiscordBot
                     if (report.HasChanges && _config.LogChannelId != 0 &&
                         await _client.GetChannelAsync(_config.LogChannelId) is IMessageChannel channel)
                         await channel.SendMessageAsync(embed: SyncReportFormatter.ToEmbed(report));
+
+                    await AnnounceNewCharactersAsync(report);
                 }
                 catch (Exception ex)
                 {
@@ -232,6 +255,78 @@ public class DiscordBot
         });
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>Раз на тиждень (у понеділок) постить новий білд тижня в Challenge:ChannelId.</summary>
+    private Task StartChallengeWatch()
+    {
+        if (_config.ChallengeChannelId == 0 || Interlocked.Exchange(ref _challengeWatchStarted, 1) == 1)
+            return Task.CompletedTask;
+
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                try
+                {
+                    var challenge = _challenges.Current();
+                    if (_db.GetState("challenge_posted") != challenge.Week &&
+                        await _client.GetChannelAsync(_config.ChallengeChannelId) is IMessageChannel channel)
+                    {
+                        foreach (var role in new[] { "survivor", "killer" })
+                        {
+                            var (stream, embed) = await _challengeCommand.RenderAsync(challenge, role, _config.Language);
+                            await using (stream)
+                                await channel.SendFileAsync(stream, "challenge.png", embed: embed);
+                        }
+                        _db.SetState("challenge_posted", challenge.Week);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[CHALLENGE] Auto post failed: {ex.Message}");
+                }
+
+                await Task.Delay(TimeSpan.FromHours(1));
+            }
+        });
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Після автосинку: якщо вийшли нові персонажі (нова глава), постить їх перки
+    /// в канал новин, а якщо його нема — в лог-канал.
+    /// </summary>
+    private async Task AnnounceNewCharactersAsync(CatalogSyncReport report)
+    {
+        var channelId = _config.NewsChannelId != 0 ? _config.NewsChannelId : _config.LogChannelId;
+        if (channelId == 0 || report.NewSurvivors.Count + report.NewKillers.Count == 0)
+            return;
+        if (await _client.GetChannelAsync(channelId) is not IMessageChannel channel)
+            return;
+
+        var lang = _config.Language;
+        foreach (var (name, killer) in report.NewSurvivors.Select(n => (n, false)).Concat(report.NewKillers.Select(n => (n, true))))
+        {
+            var perks = (killer ? _store.KillerPerks : _store.SurvivorPerks)
+                .Where(p => p.name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Select(p => new Perk { Name = p.perk, IconPath = p.image })
+                .ToList();
+            if (perks.Count == 0)
+                continue;
+
+            var embed = new EmbedBuilder()
+                .WithColor(BotStyle.Embed)
+                .WithTitle(_loc.T(lang, killer ? "NewKillerTitle" : "NewSurvivorTitle", name))
+                .WithDescription(_loc.T(lang, "NewCharacterDesc", string.Join(", ", perks.Select(p => $"**{p.Name}**"))))
+                .WithImageUrl("attachment://new.png")
+                .Build();
+
+            await using var stream = await _image.ComposeCharacterPerksAsync(name, perks);
+            stream.Position = 0;
+            await channel.SendFileAsync(stream, "new.png", embed: embed);
+        }
     }
 
     private async Task OnInteractionAsync(SocketInteraction interaction)

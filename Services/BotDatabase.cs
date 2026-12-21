@@ -153,7 +153,27 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 5) { ... PRAGMA user_version = 5; }
+        if (version < 5)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Хто виконав білд тижня (на чесне слово, через /challenge done)
+                CREATE TABLE IF NOT EXISTS challenge_done (
+                    user_id INTEGER NOT NULL,
+                    week    TEXT NOT NULL,           -- напр. 2026-W52
+                    role    TEXT NOT NULL,           -- survivor | killer
+                    done_at TEXT NOT NULL,
+                    PRIMARY KEY (user_id, week, role)
+                );
+
+                PRAGMA user_version = 5;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 6) { ... PRAGMA user_version = 6; }
     }
 
     public string? GetState(string key)

@@ -29,6 +29,8 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<MetaCommand>();
         services.AddSingleton<NewsService>();
         services.AddSingleton<NewsCommand>();
+        services.AddSingleton<ChallengeService>();
+        services.AddSingleton<ChallengeCommand>();
         services.AddSingleton<RandomService>();
         services.AddSingleton<BuildGenerator>();
         services.AddSingleton<ImageComposer>();

@@ -22,6 +22,9 @@ public class BotConfig
     /// <summary>Канал, куди бот сам постить нові офіційні новини DBD. 0 — вимкнено.</summary>
     public ulong NewsChannelId { get; }
 
+    /// <summary>Канал для автопосту білда тижня (щопонеділка). 0 — вимкнено.</summary>
+    public ulong ChallengeChannelId { get; }
+
     public BotConfig(IConfiguration config)
     {
         // Токен не зберігається в репозиторії. Джерела (пріоритет зверху вниз):
@@ -40,6 +43,7 @@ public class BotConfig
         IconPackFolder = FirstNonEmpty(config["IconPack:SourceFolder"]);
         IconPackName = FirstNonEmpty(config["IconPack:Name"]) ?? "NightLight pack";
         NewsChannelId = ParseId(config["News:ChannelId"]);
+        ChallengeChannelId = ParseId(config["Challenge:ChannelId"]);
     }
 
     private static string? FirstNonEmpty(params string?[] values)

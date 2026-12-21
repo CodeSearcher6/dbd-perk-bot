@@ -21,6 +21,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly IAmNewbieCommand _newbie;
     private readonly CharacterPerksCommand _charPerks;
     private readonly MetaCommand _meta;
+    private readonly ChallengeCommand _challenge;
     private readonly NewsCommand _news;
 
     public SlashCommandsModule(
@@ -28,9 +29,10 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
         IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news,
-        MetaCommand meta)
+        MetaCommand meta, ChallengeCommand challenge)
     {
         _meta = meta;
+        _challenge = challenge;
         _news = news;
         _dpsm = dpsm;
         _mode = mode;
@@ -115,6 +117,12 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor",
         [Summary("killer", "Show builds for this killer"), Autocomplete(typeof(KillerAutocomplete))] string killer = "")
         => Run(c => _meta.Execute(c, role == "killer" || killer.Length > 0 ? $"killer {killer}".Trim() : "survivor"));
+
+    [SlashCommand("challenge", "Build of the week: play a match with it and mark it done")]
+    public Task Challenge(
+        [Summary("action"), Choice("Show the build", "show"), Choice("I played it!", "done"), Choice("Leaderboard", "top")] string action = "show",
+        [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
+        => Run(c => _challenge.Execute(c, $"{action} {role}"));
 
     [SlashCommand("help", "Show help")]
     public Task Help() => Run(c => _help.Execute(c, ""));
