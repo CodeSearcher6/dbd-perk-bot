@@ -13,15 +13,24 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
 
     private readonly BotConfig _config;
     private readonly UsageMetricsService _metrics;
+    private readonly GuideCommand _guide;
 
     public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons, IconPackService packs, BotConfig config,
-        UsageMetricsService metrics)
+        UsageMetricsService metrics, GuideCommand guide)
     {
+        _guide = guide;
         _metrics = metrics;
         _sync = sync;
         _checkIcons = checkIcons;
         _packs = packs;
         _config = config;
+    }
+
+    [SlashCommand("guide-refresh", "Regenerate the AI guide for a character (e.g. after a patch)")]
+    public async Task GuideRefresh([Summary("character"), Autocomplete(typeof(CharacterAutocomplete))] string character)
+    {
+        await DeferAsync();
+        await _guide.Execute(new InteractionBotContext(Context.Interaction), character, refresh: true);
     }
 
     [SlashCommand("iconpack", "Reload the icon pack from the game folder, or import a .zip")]

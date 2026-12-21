@@ -137,7 +137,15 @@
     "Tag_slowdown": "gen slowdown",
     "Tag_endgame": "endgame",
     "Tag_hex": "hex",
-    "HelpBest": "`/best` — best build from your own perks, with why it works"
+    "HelpBest": "`/best` — best build from your own perks, with why it works",
+    "GuideUsage": "Name a character: `/guide character:The Nurse`",
+    "GuideNotConfigured": "AI guides aren't set up yet: an admin needs to add a Claude API key (`ANTHROPIC_API_KEY`).",
+    "GuideFailed": "Couldn't put the guide together. Try again a bit later.",
+    "GuideNotFound": "Couldn't find the character \"{0}\".",
+    "GuideTitleKiller": "📘 Guide: {0}",
+    "GuideTitleSurvivor": "📘 Guide: {0}",
+    "GuideFooter": "AI summary of community advice · updated {0} · may be wrong",
+    "HelpGuide": "`/guide` — AI guide for a character: how to play as / against them, beginner tips"
   },
   "perks": {}
 }

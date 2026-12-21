@@ -59,3 +59,15 @@ public class SurvivorOrPerkAutocomplete : AutocompleteHandler
         return Task.FromResult(Suggest.From(autocompleteInteraction, names));
     }
 }
+
+/// <summary>Підказки і вижилих, і вбивць (для /guide).</summary>
+public class CharacterAutocomplete : AutocompleteHandler
+{
+    public override Task<AutocompletionResult> GenerateSuggestionsAsync(
+        IInteractionContext context, IAutocompleteInteraction autocompleteInteraction,
+        IParameterInfo parameter, IServiceProvider services)
+    {
+        var store = services.GetRequiredService<PerkStore>();
+        return Task.FromResult(Suggest.From(autocompleteInteraction, store.SurvivorNames.Concat(store.KillerNames)));
+    }
+}

@@ -21,7 +21,7 @@ public class HelpCommand
             .WithDescription(_loc.T(lang, "HelpDesc"))
             .WithColor(BotStyle.Embed)
             .AddField(_loc.T(lang, "HelpSecBuilds"),
-                Lines("HelpDpsm", "HelpBest", "HelpMeta", "HelpChallenge", "HelpMode", "HelpCharacterPerks", "HelpNews"))
+                Lines("HelpDpsm", "HelpBest", "HelpGuide", "HelpMeta", "HelpChallenge", "HelpMode", "HelpCharacterPerks", "HelpNews"))
             .AddField(_loc.T(lang, "HelpSecCollection"),
                 Lines("HelpIHave", "HelpDhtc", "HelpDhtp", "HelpMissing", "HelpIAmNewbie", "HelpReset"))
             .AddField(_loc.T(lang, "HelpSecSettings"),

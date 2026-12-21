@@ -187,7 +187,28 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 7) { ... PRAGMA user_version = 7; }
+        if (version < 7)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Кеш AI-гайдів /guide, щоб не платити за кожен виклик
+                CREATE TABLE IF NOT EXISTS guide_cache (
+                    character  TEXT NOT NULL,
+                    lang       TEXT NOT NULL,
+                    role       TEXT NOT NULL,
+                    text       TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY (character, lang)
+                );
+
+                PRAGMA user_version = 7;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 8) { ... PRAGMA user_version = 8; }
     }
 
     public string? GetState(string key)

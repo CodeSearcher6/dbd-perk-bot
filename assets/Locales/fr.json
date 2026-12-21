@@ -137,7 +137,15 @@
     "Tag_slowdown": "ralentissement",
     "Tag_endgame": "fin de partie",
     "Tag_hex": "maléfice",
-    "HelpBest": "`/best` — meilleur build avec tes atouts, et pourquoi il marche"
+    "HelpBest": "`/best` — meilleur build avec tes atouts, et pourquoi il marche",
+    "GuideUsage": "Indique un personnage : `/guide character:The Nurse`",
+    "GuideNotConfigured": "Les guides IA ne sont pas encore configurés : un admin doit ajouter une clé Claude API (`ANTHROPIC_API_KEY`).",
+    "GuideFailed": "Impossible de préparer le guide. Réessaie un peu plus tard.",
+    "GuideNotFound": "Personnage « {0} » introuvable.",
+    "GuideTitleKiller": "📘 Guide : {0}",
+    "GuideTitleSurvivor": "📘 Guide : {0}",
+    "GuideFooter": "Résumé IA des conseils de la communauté · mis à jour le {0} · peut se tromper",
+    "HelpGuide": "`/guide` — guide IA d'un personnage : le jouer, jouer contre, conseils débutants"
   },
   "perks": {}
 }

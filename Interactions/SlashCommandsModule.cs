@@ -23,6 +23,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly MetaCommand _meta;
     private readonly ChallengeCommand _challenge;
     private readonly BestBuildCommand _best;
+    private readonly GuideCommand _guide;
     private readonly NewsCommand _news;
 
     public SlashCommandsModule(
@@ -30,8 +31,10 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
         IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news,
-        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best)
+        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best,
+        GuideCommand guide)
     {
+        _guide = guide;
         _best = best;
         _meta = meta;
         _challenge = challenge;
@@ -66,6 +69,10 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     [SlashCommand("best", "Best build from the perks you own, with why it works")]
     public Task Best([Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
         => Run(c => _best.Execute(c, role));
+
+    [SlashCommand("guide", "AI guide: how to play as / against a character, tips for beginners")]
+    public Task Guide([Summary("character"), Autocomplete(typeof(CharacterAutocomplete))] string character)
+        => Run(c => _guide.Execute(c, character));
 
     [SlashCommand("lang", "Show or change the bot language")]
     public Task Lang(
