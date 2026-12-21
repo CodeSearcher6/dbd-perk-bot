@@ -1,7 +1,3 @@
-using Discord;
-using Discord.WebSocket;
-using Color = Discord.Color;
-
 namespace DBDPerkBot.Commands;
 
 public class HelpCommand
@@ -17,25 +13,19 @@ public class HelpCommand
 
     public async Task Execute(IBotContext ctx, string args)
     {
-
         var lang = _users.GetLang(ctx.UserId);
+        string Lines(params string[] keys) => string.Join("\n", keys.Select(k => _loc.T(lang, k)));
 
         var embed = new EmbedBuilder()
             .WithTitle(_loc.T(lang, "HelpTitle"))
             .WithDescription(_loc.T(lang, "HelpDesc"))
-            .WithColor(new Color(139, 0, 255)) // purple
-            .AddField(_loc.T(lang, "HelpDpsm"), "\u200B")
-            .AddField(_loc.T(lang, "HelpLang"), "\u200B")
-            .AddField(_loc.T(lang, "HelpDhtp"), "\u200B")
-            .AddField(_loc.T(lang,"HelpDhtc"), "\u200B")
-            .AddField(_loc.T(lang, "HelpIHave"), "\u200B")
-            .AddField(_loc.T(lang, "HelpMissing"), "\u200B")
-            .AddField(_loc.T(lang, "HelpReset"), "\u200B")
-            .AddField(_loc.T(lang, "HelpMode"), "\u200B")
-            .AddField(_loc.T(lang, "HelpProfile"), "\u200B")
-            .AddField(_loc.T(lang, "HelpIAmNewbie"), "\u200B")
-            .AddField(_loc.T(lang, "HelpCharacterPerks"), "\u200B")
-            .AddField(_loc.T(lang, "HelpHelp"), "\u200B");
+            .WithColor(BotStyle.Embed)
+            .AddField(_loc.T(lang, "HelpSecBuilds"),
+                Lines("HelpDpsm", "HelpMode", "HelpCharacterPerks"))
+            .AddField(_loc.T(lang, "HelpSecCollection"),
+                Lines("HelpIHave", "HelpDhtc", "HelpDhtp", "HelpMissing", "HelpIAmNewbie", "HelpReset"))
+            .AddField(_loc.T(lang, "HelpSecSettings"),
+                Lines("HelpProfile", "HelpLang", "HelpHelp"));
 
         await ctx.ReplyAsync(embed: embed.Build());
     }

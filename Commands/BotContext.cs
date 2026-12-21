@@ -8,6 +8,7 @@ public interface IBotContext
 {
     ulong UserId { get; }
     string UserName { get; }
+    string AvatarUrl { get; }
 
     Task ReplyAsync(string? text = null, Embed? embed = null);
     Task ReplyFileAsync(Stream stream, string fileName, string? text = null);
@@ -23,6 +24,7 @@ public sealed class MessageBotContext : IBotContext
 
     public ulong UserId => _msg.Author.Id;
     public string UserName => _msg.Author.Username;
+    public string AvatarUrl => _msg.Author.GetAvatarUrl() ?? _msg.Author.GetDefaultAvatarUrl();
 
     public Task ReplyAsync(string? text = null, Embed? embed = null)
         => _msg.Channel.SendMessageAsync(text, embed: embed);
@@ -46,6 +48,7 @@ public sealed class InteractionBotContext : IBotContext
 
     public ulong UserId => _interaction.User.Id;
     public string UserName => _interaction.User.Username;
+    public string AvatarUrl => _interaction.User.GetAvatarUrl() ?? _interaction.User.GetDefaultAvatarUrl();
 
     public Task ReplyAsync(string? text = null, Embed? embed = null)
         => _interaction.FollowupAsync(text, embed: embed);
