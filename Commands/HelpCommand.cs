@@ -28,7 +28,7 @@ public class HelpCommand
             .AddField(_loc.T(lang, "HelpSecBuilds"),
                 Lines("HelpDpsm", "HelpBest", "HelpGuide", "HelpMeta", "HelpChallenge", "HelpMode", "HelpCharacterPerks", "HelpNews"))
             .AddField(_loc.T(lang, "HelpSecCollection"),
-                Lines("HelpIHave", "HelpDhtc", "HelpDhtp", "HelpMissing", "HelpIAmNewbie", "HelpReset"))
+                Lines("HelpCollection", "HelpIHave", "HelpDhtc", "HelpDhtp", "HelpMissing", "HelpIAmNewbie", "HelpReset"))
             .AddField(_loc.T(lang, "HelpSecSettings"),
                 Lines("HelpProfile", "HelpLang", "HelpHelp"));
 

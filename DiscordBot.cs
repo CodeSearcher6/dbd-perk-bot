@@ -363,6 +363,9 @@ public class DiscordBot
 
     private async Task OnInteractionAsync(SocketInteraction interaction)
     {
+        // новачкам мова одразу як у їхньому Discord
+        _users.TryInitLanguageFromLocale(interaction.User.Id, interaction.UserLocale);
+
         var ctx = new SocketInteractionContext(_client, interaction);
         await _interactions.ExecuteCommandAsync(ctx, _services);
     }

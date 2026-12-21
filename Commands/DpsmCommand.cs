@@ -60,7 +60,8 @@ public class DpsmCommand
             await ctx.ReplyFileAsync(
                 stream,
                 "build.png",
-                $"{_loc.T(lang, "BuildReady")}\n{text}"
+                $"{_loc.T(lang, "BuildReady")}\n{text}",
+                components: BuildButtons.Create(userId, "", perks.Count, lang, _loc)
             );
         }
         finally
@@ -112,7 +113,8 @@ public class DpsmCommand
             stream.Position = 0;
 
             await ctx.ReplyFileAsync(stream, "killer-build.png",
-                $"{_loc.T(lang, "BuildReady")}\n{string.Join(", ", perks.Select(p => p.Name))}");
+                $"{_loc.T(lang, "BuildReady")}\n{string.Join(", ", perks.Select(p => p.Name))}",
+                components: BuildButtons.Create(ctx.UserId, $"killer {killer}".Trim(), perks.Count, lang, _loc));
         }
         finally
         {

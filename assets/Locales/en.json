@@ -145,7 +145,14 @@
     "GuideTitleKiller": "📘 Guide: {0}",
     "GuideTitleSurvivor": "📘 Guide: {0}",
     "GuideFooter": "AI summary of community advice · updated {0} · may be wrong",
-    "HelpGuide": "`/guide` — AI guide for a character: how to play as / against them, beginner tips"
+    "HelpGuide": "`/guide` — AI guide for a character: how to play as / against them, beginner tips",
+    "BtnAgain": "🔄 Again",
+    "BtnMissing": "Don't have {0}",
+    "NotYourBuild": "That's not your build 🙂 Roll your own with /build.",
+    "CollectionIntroSurvivor": "Tick the survivors you own. Changes are saved right after each list. Base survivors (Dwight, Meg, Claudette, Jake) don't need ticking.",
+    "CollectionIntroKiller": "Tick the killers you own. Changes are saved right after each list.",
+    "CollectionSaved": "✅ Saved: you own {0} of {1} in this list.",
+    "HelpCollection": "`/collection` — tick boxes to quickly mark all your survivors or killers"
   },
   "perks": {}
 }

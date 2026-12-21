@@ -54,10 +54,14 @@ internal sealed class FakeCtx : IBotContext
 
     public List<string> Files { get; } = new();
 
-    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null)
+    public List<MessageComponent?> Components { get; } = new();
+
+    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null,
+        MessageComponent? components = null)
     {
         Assert.True(stream.Length > 0);
         Files.Add(fileName);
+        Components.Add(components);
         return ReplyAsync(text, embed);
     }
     public Task ReplyFileAsync(string filePath, string? text = null) => ReplyAsync(text);

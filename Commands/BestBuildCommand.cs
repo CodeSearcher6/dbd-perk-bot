@@ -51,7 +51,9 @@ public class BestBuildCommand
             role == "killer" ? "Your Best Build · Killer" : "Your Best Build · Survivor",
             build.Select(p => new Perk { Name = p.perk, IconPath = p.image }).ToList());
         stream.Position = 0;
-        await ctx.ReplyFileAsync(stream, "best.png", embed: embed);
+        // /best завжди однаковий, тож лише кнопки "Не маю N" — після них можна викликати /best ще раз
+        await ctx.ReplyFileAsync(stream, "best.png", embed: embed,
+            components: BuildButtons.Create(ctx.UserId, null, build.Count, lang, _loc));
     }
 
     /// <summary>

@@ -32,6 +32,7 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<ChallengeService>();
         services.AddSingleton<ChallengeCommand>();
         services.AddSingleton<BestBuildCommand>();
+        services.AddSingleton<CollectionService>();
         services.AddSingleton<GuideService>();
         services.AddSingleton<GuideCommand>();
         services.AddSingleton<RandomService>();

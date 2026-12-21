@@ -11,7 +11,8 @@ public interface IBotContext
     string AvatarUrl { get; }
 
     Task ReplyAsync(string? text = null, Embed? embed = null);
-    Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null);
+    Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null,
+        MessageComponent? components = null);
     Task ReplyFileAsync(string filePath, string? text = null);
 }
 
@@ -29,8 +30,9 @@ public sealed class MessageBotContext : IBotContext
     public Task ReplyAsync(string? text = null, Embed? embed = null)
         => _msg.Channel.SendMessageAsync(text, embed: embed);
 
-    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null)
-        => _msg.Channel.SendFileAsync(stream, fileName, text, embed: embed);
+    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null,
+        MessageComponent? components = null)
+        => _msg.Channel.SendFileAsync(stream, fileName, text, embed: embed, components: components);
 
     public Task ReplyFileAsync(string filePath, string? text = null)
         => _msg.Channel.SendFileAsync(filePath, text);
@@ -43,19 +45,26 @@ public sealed class MessageBotContext : IBotContext
 public sealed class InteractionBotContext : IBotContext
 {
     private readonly IDiscordInteraction _interaction;
+    private readonly bool _ephemeral;
 
-    public InteractionBotContext(IDiscordInteraction interaction) => _interaction = interaction;
+    /// <param name="ephemeral">Відповіді бачить лише той, хто викликав команду.</param>
+    public InteractionBotContext(IDiscordInteraction interaction, bool ephemeral = false)
+    {
+        _interaction = interaction;
+        _ephemeral = ephemeral;
+    }
 
     public ulong UserId => _interaction.User.Id;
     public string UserName => _interaction.User.Username;
     public string AvatarUrl => _interaction.User.GetAvatarUrl() ?? _interaction.User.GetDefaultAvatarUrl();
 
     public Task ReplyAsync(string? text = null, Embed? embed = null)
-        => _interaction.FollowupAsync(text, embed: embed);
+        => _interaction.FollowupAsync(text, embed: embed, ephemeral: _ephemeral);
 
-    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null)
-        => _interaction.FollowupWithFileAsync(stream, fileName, text, embed: embed);
+    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null,
+        MessageComponent? components = null)
+        => _interaction.FollowupWithFileAsync(stream, fileName, text, embed: embed, components: components, ephemeral: _ephemeral);
 
     public Task ReplyFileAsync(string filePath, string? text = null)
-        => _interaction.FollowupWithFileAsync(filePath, text: text);
+        => _interaction.FollowupWithFileAsync(filePath, text: text, ephemeral: _ephemeral);
 }

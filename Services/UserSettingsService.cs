@@ -28,6 +28,22 @@ public class UserSettingsService
     public UserSettings GetSettings(ulong userId)
         => _data.GetOrAdd(userId, _ => new UserSettings { Language = DefaultLang, Mode = DefaultMode });
 
+    /// <summary>
+    /// Для нового користувача бере мову з налаштувань Discord (uk → ua, fr → fr, решта → en).
+    /// Тих, хто вже користувався ботом або сам обрав мову через /lang, не чіпає.
+    /// </summary>
+    public bool TryInitLanguageFromLocale(ulong id, string? discordLocale)
+    {
+        if (string.IsNullOrWhiteSpace(discordLocale) || _data.ContainsKey(id))
+            return false;
+
+        var lang = discordLocale.StartsWith("uk", StringComparison.OrdinalIgnoreCase) ? "ua"
+            : discordLocale.StartsWith("fr", StringComparison.OrdinalIgnoreCase) ? "fr"
+            : "en";
+        SetLang(id, lang);
+        return true;
+    }
+
     public string GetLang(ulong id)
         => _data.TryGetValue(id, out var u) && !string.IsNullOrWhiteSpace(u.Language) ? u.Language : DefaultLang;
 

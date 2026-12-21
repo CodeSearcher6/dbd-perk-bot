@@ -145,7 +145,14 @@
     "GuideTitleKiller": "📘 Guide : {0}",
     "GuideTitleSurvivor": "📘 Guide : {0}",
     "GuideFooter": "Résumé IA des conseils de la communauté · mis à jour le {0} · peut se tromper",
-    "HelpGuide": "`/guide` — guide IA d'un personnage : le jouer, jouer contre, conseils débutants"
+    "HelpGuide": "`/guide` — guide IA d'un personnage : le jouer, jouer contre, conseils débutants",
+    "BtnAgain": "🔄 Encore",
+    "BtnMissing": "Je n'ai pas {0}",
+    "NotYourBuild": "Ce n'est pas ton build 🙂 Génère le tien avec /build.",
+    "CollectionIntroSurvivor": "Coche les survivants que tu possèdes. Les changements sont enregistrés après chaque liste. Inutile de cocher les survivants de base (Dwight, Meg, Claudette, Jake).",
+    "CollectionIntroKiller": "Coche les tueurs que tu possèdes. Les changements sont enregistrés après chaque liste.",
+    "CollectionSaved": "✅ Enregistré : tu en as {0} sur {1} dans cette liste.",
+    "HelpCollection": "`/collection` — cases à cocher pour marquer rapidement tous tes survivants ou tueurs"
   },
   "perks": {}
 }
