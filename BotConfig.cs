@@ -15,6 +15,10 @@ public class BotConfig
     /// <summary>Як часто автоматично перевіряти нових персонажів (години, 0 = вимкнено).</summary>
     public double AutoSyncHours { get; }
 
+    /// <summary>Папка, куди NightLight кладе іконки паку (напр. папка гри). Порожньо — вимкнено.</summary>
+    public string? IconPackFolder { get; }
+    public string IconPackName { get; }
+
     public BotConfig(IConfiguration config)
     {
         // Токен не зберігається в репозиторії. Джерела (пріоритет зверху вниз):
@@ -30,6 +34,8 @@ public class BotConfig
         GuildId = ParseId(config["Discord:GuildId"]);
         AutoSyncHours = double.TryParse(config["Catalog:AutoSyncHours"], System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture, out var h) ? h : 24;
+        IconPackFolder = FirstNonEmpty(config["IconPack:SourceFolder"]);
+        IconPackName = FirstNonEmpty(config["IconPack:Name"]) ?? "NightLight pack";
     }
 
     private static string? FirstNonEmpty(params string?[] values)

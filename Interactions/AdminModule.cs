@@ -11,14 +11,17 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
     private readonly CheckIconsCommand _checkIcons;
     private readonly IconPackService _packs;
 
-    public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons, IconPackService packs)
+    private readonly BotConfig _config;
+
+    public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons, IconPackService packs, BotConfig config)
     {
         _sync = sync;
         _checkIcons = checkIcons;
         _packs = packs;
+        _config = config;
     }
 
-    [SlashCommand("iconpack", "Use a perk icon pack (.zip). A new version replaces the old one")]
+    [SlashCommand("iconpack", "Reload the icon pack from the game folder, or import a .zip")]
     public async Task IconPack(
         [Summary("zip", "Icon pack .zip (e.g. downloaded from NightLight). Leave empty to see the current pack")]
         IAttachment? zip = null,
@@ -28,6 +31,21 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
 
         if (zip == null)
         {
+            // Якщо пак береться з папки гри — перечитати його зараз
+            if (!string.IsNullOrWhiteSpace(_config.IconPackFolder))
+            {
+                try
+                {
+                    var fresh = await _packs.ImportFolderAsync(_config.IconPackFolder, _config.IconPackName);
+                    await FollowupAsync(embed: IconPackFormatter.ToEmbed(fresh, imported: true));
+                }
+                catch (Exception ex)
+                {
+                    await FollowupAsync($"❌ Could not read icons from `{_config.IconPackFolder}`: {ex.Message}");
+                }
+                return;
+            }
+
             var current = _packs.Describe();
             await FollowupAsync(embed: IconPackFormatter.ToEmbed(current, imported: false));
             return;
@@ -66,6 +84,11 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
         {
             var report = await _sync.SyncAsync();
             await FollowupAsync(embed: SyncReportFormatter.ToEmbed(report));
+
+            // Заодно перечитати пак іконок з папки гри, якщо NightLight його оновив
+            var pack = await _packs.RefreshFromSourceFolderAsync(_config.IconPackFolder, _config.IconPackName);
+            if (pack != null)
+                await FollowupAsync(embed: IconPackFormatter.ToEmbed(pack, imported: true));
         }
         catch (Exception ex)
         {
@@ -90,7 +113,8 @@ public static class IconPackFormatter
 
         if (r == null)
             return eb.WithTitle("🖼️ No icon pack")
-                .WithDescription("Default icons are used. Attach a .zip to `/admin iconpack` to use a pack.")
+                .WithDescription("Default icons are used. Set `IconPack:SourceFolder` to the game's Perks icon folder " +
+                                 "(where NightLight installs packs), or attach a .zip to `/admin iconpack`.")
                 .Build();
 
         var missing = r.NotInPack.Count == 0
@@ -100,7 +124,8 @@ public static class IconPackFormatter
         return eb.WithTitle(imported ? $"🖼️ Icon pack imported: {r.Info.Name}" : $"🖼️ Current icon pack: {r.Info.Name}")
             .AddField("Coverage", $"{BotStyle.ProgressBar(r.PerksCovered, r.PerksTotal)} **{r.PerksCovered}** of {r.PerksTotal} perks")
             .AddField("Default icon used for", missing)
-            .WithFooter($"{r.Info.Files} files · imported {r.Info.ImportedAtUtc:yyyy-MM-dd HH:mm} UTC")
+            .WithFooter($"{r.Info.Files} files · imported {r.Info.ImportedAtUtc:yyyy-MM-dd HH:mm} UTC" +
+                        (r.Info.SourceFolder != null ? " · from game folder" : ""))
             .Build();
     }
 

@@ -8,6 +8,8 @@ public class IconPackInfo
     public string Name { get; set; } = "";
     public DateTime ImportedAtUtc { get; set; }
     public int Files { get; set; }
+    public string? SourceFolder { get; set; }
+    public string? SourceStamp { get; set; }
 }
 
 public class IconPackResult
@@ -126,6 +128,94 @@ public class IconPackService
                 try { Directory.Delete(staging, true); } catch { }
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// Імпорт з папки, напр. з папки гри, куди NightLight сам кладе іконки:
+    /// ...\Dead by Daylight\DeadByDaylight\Content\UI\UMGAssets\Icons\Perks
+    /// </summary>
+    public async Task<IconPackResult> ImportFolderAsync(string folder, string name, CancellationToken ct = default)
+    {
+        if (!Directory.Exists(folder))
+            throw new DirectoryNotFoundException($"Folder not found: {folder}");
+
+        await _gate.WaitAsync(ct);
+        var staging = _store.IconPackDir + ".new";
+        try
+        {
+            if (Directory.Exists(staging))
+                Directory.Delete(staging, true);
+            Directory.CreateDirectory(staging);
+
+            int files = 0;
+            foreach (var file in Directory.EnumerateFiles(folder, "*.png", SearchOption.AllDirectories))
+            {
+                if (!IsPerkIcon(file) || new FileInfo(file).Length > MaxEntryBytes)
+                    continue;
+
+                var target = Path.Combine(staging, Path.GetFileName(file));
+                if (File.Exists(target))
+                    continue;
+
+                File.Copy(file, target);
+                files++;
+            }
+
+            if (files == 0)
+                throw new InvalidOperationException($"No perk icons (iconPerks_*.png) found in {folder}.");
+
+            var info = new IconPackInfo
+            {
+                Name = name,
+                ImportedAtUtc = DateTime.UtcNow,
+                Files = files,
+                SourceFolder = folder,
+                SourceStamp = FolderStamp(folder),
+            };
+            await File.WriteAllTextAsync(Path.Combine(staging, "pack.json"), JsonSerializer.Serialize(info), ct);
+
+            if (Directory.Exists(_store.IconPackDir))
+                Directory.Delete(_store.IconPackDir, true);
+            Directory.Move(staging, _store.IconPackDir);
+
+            _store.Reload();
+            return BuildResult(info);
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+                try { Directory.Delete(staging, true); } catch { }
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Якщо в конфігу задана папка паку (IconPack:SourceFolder) і іконки в ній змінились
+    /// (NightLight оновив пак), перечитує їх. Повертає null, якщо нічого не змінилось.
+    /// </summary>
+    public async Task<IconPackResult?> RefreshFromSourceFolderAsync(string? folder, string name, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            return null;
+
+        var current = GetInfo();
+        var stamp = FolderStamp(folder);
+        if (current != null && string.Equals(current.SourceFolder, folder, StringComparison.OrdinalIgnoreCase)
+            && current.SourceStamp == stamp)
+            return null;
+
+        return await ImportFolderAsync(folder, name, ct);
+    }
+
+    /// <summary>Відбиток папки: кількість іконок і час останньої зміни.</summary>
+    private static string FolderStamp(string folder)
+    {
+        var icons = Directory.EnumerateFiles(folder, "*.png", SearchOption.AllDirectories)
+            .Where(IsPerkIcon)
+            .Select(f => new FileInfo(f))
+            .ToList();
+        var latest = icons.Count == 0 ? DateTime.MinValue : icons.Max(f => f.LastWriteTimeUtc);
+        return $"{icons.Count}:{latest:O}";
     }
 
     /// <summary>Вимкнути пак і повернутися до стандартних іконок.</summary>

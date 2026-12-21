@@ -13,12 +13,15 @@ public class DiscordBot
     private readonly BotConfig _config;
     private readonly Dictionary<string, Func<IBotContext, string, Task>> _textCommands;
     private readonly CatalogSyncService _catalogSync;
+    private readonly IconPackService _iconPacks;
+    private int _packWatchStarted;
     private int _autoSyncStarted;
 
     public DiscordBot(
         BotConfig config,
         IServiceProvider services,
         CatalogSyncService catalogSync,
+        IconPackService iconPacks,
         DpsmCommand dpsm,
         ModeCommand mode,
         LangCommand lang,
@@ -37,6 +40,7 @@ public class DiscordBot
         _config = config;
         _services = services;
         _catalogSync = catalogSync;
+        _iconPacks = iconPacks;
 
         _client = new DiscordSocketClient(new DiscordSocketConfig
         {
@@ -81,6 +85,7 @@ public class DiscordBot
 
         _client.Ready += RegisterSlashCommandsAsync;
         _client.Ready += StartAutoSync;
+        _client.Ready += StartIconPackWatch;
         _client.InteractionCreated += OnInteractionAsync;
         _interactions.InteractionExecuted += OnInteractionExecutedAsync;
         _client.MessageReceived += OnMessageAsync;
@@ -141,6 +146,42 @@ public class DiscordBot
                 }
 
                 await Task.Delay(TimeSpan.FromHours(_config.AutoSyncHours));
+            }
+        });
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Якщо задано IconPack:SourceFolder (папка гри, куди NightLight кладе іконки),
+    /// кожні 15 хвилин перевіряє, чи пак змінився, і перечитує його.
+    /// </summary>
+    private Task StartIconPackWatch()
+    {
+        if (string.IsNullOrWhiteSpace(_config.IconPackFolder) || Interlocked.Exchange(ref _packWatchStarted, 1) == 1)
+            return Task.CompletedTask;
+
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                try
+                {
+                    var result = await _iconPacks.RefreshFromSourceFolderAsync(_config.IconPackFolder, _config.IconPackName);
+                    if (result != null)
+                    {
+                        Console.WriteLine($"[ICONPACK] {IconPackFormatter.ToText(result)}");
+                        if (_config.LogChannelId != 0 &&
+                            await _client.GetChannelAsync(_config.LogChannelId) is IMessageChannel channel)
+                            await channel.SendMessageAsync(embed: IconPackFormatter.ToEmbed(result, imported: true));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[ICONPACK] Refresh failed: {ex.Message}");
+                }
+
+                await Task.Delay(TimeSpan.FromMinutes(15));
             }
         });
 
