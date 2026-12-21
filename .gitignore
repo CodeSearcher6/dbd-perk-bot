@@ -20,3 +20,4 @@ user_settings.json
 user_settings.json.migrated
 user_settings.json.tmp
 logs/
+stop.flag
