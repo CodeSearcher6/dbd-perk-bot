@@ -15,7 +15,9 @@ namespace DBDPerkBot.Services;
 /// </summary>
 public class GuideService
 {
-    private const string Model = "claude-opus-5-5";
+    // Haiku — найдешевша модель, для коротких гайдів її достатньо. Можна змінити в Guide:Model.
+    private const string DefaultModel = "claude-haiku-5-5";
+    private readonly string _model;
 
     private readonly BotDatabase _db;
     private readonly PerkStore _store;
@@ -32,6 +34,7 @@ public class GuideService
         _apiKey = new[] { Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"), config["Anthropic:ApiKey"] }
             .FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
         _cacheLifetime = TimeSpan.FromDays(double.TryParse(config["Guide:CacheDays"], out var d) ? d : 14);
+        _model = string.IsNullOrWhiteSpace(config["Guide:Model"]) ? DefaultModel : config["Guide:Model"]!;
         _apiBase = (config["Catalog:ApiBaseUrl"] ?? "https://dbd.tricky.lol/api").TrimEnd('/');
     }
 
@@ -134,16 +137,19 @@ public class GuideService
         // Пошук у мережі виконується на боці Anthropic; якщо відповідь "на паузі" — продовжуємо
         for (int turn = 0; turn < 3; turn++)
         {
-            BetaMessage response = await client.Beta.Messages.Create(new MessageCreateParams
+            var request = new MessageCreateParams
             {
-                Model = Model,
+                Model = _model,
                 MaxTokens = 16000,
-                Betas = ["server-side-fallback-2026-07-01"],
-                Fallbacks = new Default(),
                 OutputConfig = new BetaOutputConfig { Effort = Effort.Medium },
                 Tools = [new BetaWebSearchTool20260318 { MaxUses = 5 }],
                 Messages = messages,
-            });
+            };
+            // Opus/Sonnet/Fable: якщо модель відмовить, сервер сам перепитає іншу. Для Haiku цього немає.
+            if (!_model.Contains("haiku"))
+                request = request with { Betas = ["server-side-fallback-2026-07-01"], Fallbacks = new Default() };
+
+            BetaMessage response = await client.Beta.Messages.Create(request);
 
             foreach (var block in response.Content)
                 if (block.TryPickText(out BetaTextBlock? t))
