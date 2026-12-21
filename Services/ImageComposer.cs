@@ -78,7 +78,7 @@ public class ImageComposer
             string text = $"{i + 1}. {perks[i].Name}";
 
             canvas.Mutate(c => c.DrawText(
-                new TextOptions(_fontLabel)
+                new RichTextOptions(_fontLabel)
                 {
                     Origin = new Vector2(x + card / 2f, y + card + 12),
                     HorizontalAlignment = HorizontalAlignment.Center
@@ -107,7 +107,7 @@ public class ImageComposer
             for (int i = 0; i < 6; i++)
             {
                 ctx.DrawText(
-                    new TextOptions(_fontTitle)
+                    new RichTextOptions(_fontTitle)
                     {
                         Origin = new Vector2(center.X + i - 2, center.Y + i - 2),
                         HorizontalAlignment = HorizontalAlignment.Center
@@ -118,7 +118,7 @@ public class ImageComposer
             }
 
             ctx.DrawText(
-                new TextOptions(_fontTitle)
+                new RichTextOptions(_fontTitle)
                 {
                     Origin = center,
                     HorizontalAlignment = HorizontalAlignment.Center
