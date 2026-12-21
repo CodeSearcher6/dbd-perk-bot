@@ -128,7 +128,8 @@ public class CatalogSyncService
                 if (owner != PerkMeta.GeneralCharacter && previousOwner.TryGetValue(Key(name), out var oldOwner) && oldOwner != owner)
                     renamedCharacters[oldOwner] = owner;
 
-                PerkStore.UpsertPerk(conn, tx, perkName, p.role, owner, existingImage);
+                var tags = PerkTagger.Tag(p.role, name, p.description, p.categories);
+                PerkStore.UpsertPerk(conn, tx, perkName, p.role, owner, existingImage, tags);
                 if (!knownPerks.Contains(Key(name)))
                     report.NewPerks.Add($"{name} ({owner})");
             }
@@ -258,5 +259,7 @@ public class CatalogSyncService
         public string? name { get; set; }
         public string? role { get; set; }
         public string? image { get; set; }
+        public string? description { get; set; }
+        public List<string>? categories { get; set; }
     }
 }

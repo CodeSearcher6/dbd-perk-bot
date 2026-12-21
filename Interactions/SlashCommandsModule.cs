@@ -22,6 +22,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly CharacterPerksCommand _charPerks;
     private readonly MetaCommand _meta;
     private readonly ChallengeCommand _challenge;
+    private readonly BestBuildCommand _best;
     private readonly NewsCommand _news;
 
     public SlashCommandsModule(
@@ -29,8 +30,9 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
         IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news,
-        MetaCommand meta, ChallengeCommand challenge)
+        MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best)
     {
+        _best = best;
         _meta = meta;
         _challenge = challenge;
         _news = news;
@@ -60,6 +62,10 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         [Summary("killer", "Build around this killer (killer builds only)"), Autocomplete(typeof(KillerAutocomplete))]
         string killer = "")
         => Run(c => _dpsm.Execute(c, role == "killer" ? $"killer {killer}".Trim() : ""));
+
+    [SlashCommand("best", "Best build from the perks you own, with why it works")]
+    public Task Best([Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
+        => Run(c => _best.Execute(c, role));
 
     [SlashCommand("lang", "Show or change the bot language")]
     public Task Lang(

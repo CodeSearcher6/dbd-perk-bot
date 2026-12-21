@@ -173,7 +173,21 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 6) { ... PRAGMA user_version = 6; }
+        if (version < 6)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Ролі перка в білді (chase,heal,info...), заповнює /admin sync
+                ALTER TABLE catalog_perks ADD COLUMN tags TEXT NOT NULL DEFAULT '';
+
+                PRAGMA user_version = 6;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 7) { ... PRAGMA user_version = 7; }
     }
 
     public string? GetState(string key)

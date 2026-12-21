@@ -119,7 +119,7 @@ public class PerkStore
         using (var conn = _db.Open())
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = "SELECT perk, role, character, image FROM catalog_perks ORDER BY character, perk;";
+            cmd.CommandText = "SELECT perk, role, character, image, tags FROM catalog_perks ORDER BY character, perk;";
             using var r = cmd.ExecuteReader();
             int id = 0;
             while (r.Read())
@@ -131,6 +131,7 @@ public class PerkStore
                     role = r.GetString(1),
                     name = r.GetString(2),
                     image = r.GetString(3),
+                    tags = r.GetString(4),
                 };
                 (meta.role == "killer" ? killer : survivor).Add(meta);
             }
@@ -182,13 +183,14 @@ public class PerkStore
         Console.WriteLine($"[CATALOG] Seeded {list.Count} perks from perks_meta.json");
     }
 
-    internal static void UpsertPerk(SqliteConnection conn, SqliteTransaction tx, string perk, string role, string character, string image)
+    internal static void UpsertPerk(SqliteConnection conn, SqliteTransaction tx, string perk, string role, string character, string image, string? tags = null)
     {
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = @"
-            INSERT INTO catalog_perks (perk, role, character, image) VALUES ($p, $r, $c, $i)
-            ON CONFLICT(perk) DO UPDATE SET role = $r, character = $c, image = $i;";
+            INSERT INTO catalog_perks (perk, role, character, image, tags) VALUES ($p, $r, $c, $i, COALESCE($t, ''))
+            ON CONFLICT(perk) DO UPDATE SET role = $r, character = $c, image = $i, tags = COALESCE($t, tags);";
+        cmd.Parameters.AddWithValue("$t", (object?)tags ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$p", perk);
         cmd.Parameters.AddWithValue("$r", role);
         cmd.Parameters.AddWithValue("$c", character);

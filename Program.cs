@@ -31,6 +31,7 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<NewsCommand>();
         services.AddSingleton<ChallengeService>();
         services.AddSingleton<ChallengeCommand>();
+        services.AddSingleton<BestBuildCommand>();
         services.AddSingleton<RandomService>();
         services.AddSingleton<BuildGenerator>();
         services.AddSingleton<ImageComposer>();

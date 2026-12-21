@@ -10,6 +10,8 @@ public class PerkMeta
     public string name { get; set; } = "";
     public string perk { get; set; } = "";
     public string image { get; set; } = "";
+    /// <summary>Ролі перка в білді через кому (chase, heal, info...). Див. PerkTagger.</summary>
+    public string tags { get; set; } = "";
 
     /// <summary>Загальний перк (не належить конкретному персонажу).</summary>
     public bool IsGeneral =>
