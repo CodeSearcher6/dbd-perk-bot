@@ -15,11 +15,10 @@ public class IAmNewbieCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "iamnewbie", out _)) return;
 
-        var userId = msg.Author.Id;
+        var userId = ctx.UserId;
         var lang = _users.GetLang(userId);
         var user = _users.GetSettings(userId);
 
@@ -73,7 +72,7 @@ public class IAmNewbieCommand
 
         await _users.SaveAsync(userId);
 
-        await msg.Channel.SendMessageAsync(
+        await ctx.ReplyAsync(
             _loc.T(
                 lang,
                 "IAmNewbieDone",

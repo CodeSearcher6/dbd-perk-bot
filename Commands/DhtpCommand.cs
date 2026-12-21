@@ -15,15 +15,14 @@ public class DhtpCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "dhtp", out var args)) return;
 
-        var lang = _users.GetLang(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
 
         if (string.IsNullOrWhiteSpace(args))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "DhtpNothingParsed"));
+            await ctx.ReplyAsync(_loc.T(lang, "DhtpNothingParsed"));
             return;
         }
 
@@ -41,15 +40,15 @@ public class DhtpCommand
 
         if (parsed.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "DhtpNothingParsed"));
+            await ctx.ReplyAsync(_loc.T(lang, "DhtpNothingParsed"));
             return;
         }
 
-        var user = _users.GetSettings(msg.Author.Id);
+        var user = _users.GetSettings(ctx.UserId);
 
         if (user.LastRolledPerks.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Dhtp_Warn"));
+            await ctx.ReplyAsync(_loc.T(lang, "Dhtp_Warn"));
             return;
         }
 
@@ -57,7 +56,7 @@ public class DhtpCommand
         if (parsed.Any(i => i < 0 || i >= user.LastRolledPerks.Count))
         {
             var wrong = string.Join(", ", indexesRaw);
-            await msg.Channel.SendMessageAsync(
+            await ctx.ReplyAsync(
                 _loc.T(lang, "DhtpInvalidRange", user.LastRolledPerks.Count, wrong)
             );
             return;
@@ -74,8 +73,8 @@ public class DhtpCommand
             user.OwnedPerks.Remove(perk);
         }
 
-        await _users.SaveAsync(msg.Author.Id);
+        await _users.SaveAsync(ctx.UserId);
 
-        await msg.Channel.SendMessageAsync(_loc.T(lang, "DhtpSaved"));
+        await ctx.ReplyAsync(_loc.T(lang, "DhtpSaved"));
     }
 }

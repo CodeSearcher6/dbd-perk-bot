@@ -13,20 +13,19 @@ public class ResetPerksCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "resetperks", out _)) return;
 
-        var lang = _users.GetLang(msg.Author.Id);
-        var user = _users.GetSettings(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
+        var user = _users.GetSettings(ctx.UserId);
 
         user.OwnedPerks.Clear();
         user.MissingPerks.Clear();
         user.LastRolledPerks.Clear();
 
-        await _users.SaveAsync(msg.Author.Id);
+        await _users.SaveAsync(ctx.UserId);
 
-        await msg.Channel.SendMessageAsync(
+        await ctx.ReplyAsync(
             _loc.T(lang, "ResetPerksDone")
         );
     }

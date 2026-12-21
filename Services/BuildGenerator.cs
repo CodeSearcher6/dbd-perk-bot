@@ -45,20 +45,21 @@ public class BuildGenerator
             .Take(4)
             .ToList();
 
-        // Спочатку добиваємо з перків, що юзер має
-        while (res.Count < 4 && ownedFallback.Count > 0)
+        // Спочатку добиваємо з перків, що юзер має, потім з повного пулу.
+        // Беремо перемішані унікальні кандидати, а не випадкові спроби в циклі:
+        // інакше, якщо унікальних перків менше 4, цикл ніколи не закінчувався.
+        foreach (var source in new[] { ownedFallback, fallback })
         {
-            var add = ownedFallback[_rng.Next(ownedFallback.Count)];
-            if (!res.Any(x => x.Name == add.Name))
-                res.Add(add);
-        }
+            var candidates = source
+                .Where(p => !res.Any(x => x.Name == p.Name))
+                .GroupBy(p => p.Name)
+                .Select(g => g.First())
+                .OrderBy(_ => _rng.NextDouble())
+                .Take(4 - res.Count);
 
-        // Якщо все ще не вистачає — тоді вже з повного пулу
-        while (res.Count < 4 && fallback.Count > 0)
-        {
-            var add = fallback[_rng.Next(fallback.Count)];
-            if (!res.Any(x => x.Name == add.Name))
-                res.Add(add);
+            res.AddRange(candidates);
+            if (res.Count >= 4)
+                break;
         }
 
         return res;

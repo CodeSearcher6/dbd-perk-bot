@@ -14,11 +14,10 @@ public class ProfileCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "profile", out _)) return;
 
-        var id = msg.Author.Id;
+        var id = ctx.UserId;
         var lang = _users.GetLang(id);
 
         var langDisplay = lang switch
@@ -32,12 +31,12 @@ public class ProfileCommand
         var u = _users.GetSettings(id);
 
         string header = _loc.T(lang, "current_profile_header",
-            $"Profile for {msg.Author.Username}"
+            $"Profile for {ctx.UserName}"
         );
 
         string text = string.Format(
         _loc.T(lang, "ProfileCaption"),
-        msg.Author.Username,
+        ctx.UserName,
         u.MissingPerks.Count + u.MissingSurvivors.Count) + "\n\n" +
         string.Format(_loc.T(lang, "ProfileLang"), langDisplay) + "\n" +
         string.Format(_loc.T(lang, "ProfileMode"), mode) + "\n\n" +
@@ -46,6 +45,6 @@ public class ProfileCommand
         string.Format(_loc.T(lang, "ProfileOwnedPerks"), u.OwnedPerks.Count) + "\n" +
         string.Format(_loc.T(lang, "ProfileMissingPerks"), u.MissingPerks.Count);
 
-        await msg.Channel.SendMessageAsync(text);
+        await ctx.ReplyAsync(text);
     }
 }

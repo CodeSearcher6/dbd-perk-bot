@@ -15,21 +15,20 @@ public class IHaveCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "ihave", out var args)) return;
 
 
-        var lang = _users.GetLang(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
 
         if (string.IsNullOrWhiteSpace(args))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "IHave_Usage"));
+            await ctx.ReplyAsync(_loc.T(lang, "IHave_Usage"));
             return;
         }
 
         string query = args.Trim().ToLowerInvariant();
-        var user = _users.GetSettings(msg.Author.Id);
+        var user = _users.GetSettings(ctx.UserId);
 
         // ---------- TRY CHARACTER FIRST ----------
         var survivor = _store.SurvivorPerks
@@ -41,7 +40,7 @@ public class IHaveCommand
         {
             if (DbDConstants.BaseSurvivors.Contains(survivor))
             {
-                await msg.Channel.SendMessageAsync(_loc.T(lang, "CantModifyBaseSurvivor"));
+                await ctx.ReplyAsync(_loc.T(lang, "CantModifyBaseSurvivor"));
                 return;
             }
 
@@ -62,9 +61,9 @@ public class IHaveCommand
             user.OwnedSurvivors.Add(survivor);
             user.MissingSurvivors.Remove(survivor);
 
-            await _users.SaveAsync(msg.Author.Id);
+            await _users.SaveAsync(ctx.UserId);
 
-            await msg.Channel.SendMessageAsync(
+            await ctx.ReplyAsync(
                 _loc.T(lang, "SurvivorAdded", survivor, perks.Count)
             );
             return;
@@ -76,15 +75,20 @@ public class IHaveCommand
 
         if (perk == null)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Perk_NotFound"));
+            await ctx.ReplyAsync(_loc.T(lang, "Perk_NotFound"));
             return;
         }
 
         if (DbDConstants.BasePerks.Contains(perk.perk))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "CantModifyBasePerk"));
+            await ctx.ReplyAsync(_loc.T(lang, "CantModifyBasePerk"));
             return;
         }
 
+        user.OwnedPerks.Add(perk.perk);
+        user.MissingPerks.Remove(perk.perk);
+        await _users.SaveAsync(ctx.UserId);
+
+        await ctx.ReplyAsync(_loc.T(lang, "PerkAdded", perk.perk));
     }
 }

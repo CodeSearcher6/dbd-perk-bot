@@ -15,11 +15,10 @@ public class HelpCommand
         _users = users;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "help", out _)) return;
 
-        var lang = _users.GetLang(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
 
         var embed = new EmbedBuilder()
             .WithTitle(_loc.T(lang, "HelpTitle"))
@@ -38,6 +37,6 @@ public class HelpCommand
             .AddField(_loc.T(lang, "HelpCharacterPerks"), "\u200B")
             .AddField(_loc.T(lang, "HelpHelp"), "\u200B");
 
-        await msg.Channel.SendMessageAsync(embed: embed.Build());
+        await ctx.ReplyAsync(embed: embed.Build());
     }
 }

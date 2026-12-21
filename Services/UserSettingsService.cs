@@ -1,124 +1,231 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace DBDPerkBot;
 
+/// <summary>
+/// Налаштування й перки користувачів. Дані живуть у SQLite (<see cref="BotDatabase"/>),
+/// а в пам'яті тримається кеш, щоб команди працювали без змін.
+/// При першому запуску автоматично імпортує старий user_settings.json.
+/// </summary>
 public class UserSettingsService
 {
-    private readonly string _file = "user_settings.json";
+    private const string DefaultLang = "en";
+    private const string DefaultMode = "random";
 
-    private readonly SemaphoreSlim _saveLock = new(1, 1);
-    private readonly ConcurrentDictionary<ulong, string> _modes = new();
-    private readonly ConcurrentDictionary<ulong, string> _langs = new();
+    private readonly BotDatabase _db;
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly ConcurrentDictionary<ulong, UserSettings> _data = new();
 
-    private readonly JsonSerializerOptions _jsonOpts = new() { WriteIndented = true };
-
-    public UserSettingsService()
+    public UserSettingsService(BotDatabase db)
     {
-        LoadAsync().GetAwaiter().GetResult();
+        _db = db;
+        ImportLegacyJsonIfNeeded();
+        LoadAll();
     }
-    private SettingsModel Snapshot()
-    {
-        return new SettingsModel
-        {
-            modes = _modes.ToDictionary(x => x.Key, x => x.Value),
-            langs = _langs.ToDictionary(x => x.Key, x => x.Value),
-            users = _data.ToDictionary(x => x.Key, x => x.Value)
-        };
-    }
-
-    // 🔹 Головний метод збереження
-    public async Task SaveAsync()
-    {
-        await _saveLock.WaitAsync();
-        try
-        {
-            var data = Snapshot();
-            var tmp = _file + ".tmp";
-
-            await using (var fs = File.Create(tmp))
-            {
-                await JsonSerializer.SerializeAsync(fs, data, _jsonOpts);
-                await fs.FlushAsync();
-            }
-
-            File.Move(tmp, _file, true);
-        }
-        finally
-        {
-            _saveLock.Release();
-        }
-    }
-
-
-    private Task QueueSave()
-    {
-        return Task.Run(async () =>
-        {
-            try { await SaveAsync(); }
-            catch (Exception ex) { Console.WriteLine($"[SAVE] {ex.Message}"); }
-        });
-    }
-
-    // 🔹 Обгортка для сумісності зі старими викликами
-    public Task SaveAsync(ulong userId) => SaveAsync();
 
     public UserSettings GetSettings(ulong userId)
+        => _data.GetOrAdd(userId, _ => new UserSettings { Language = DefaultLang, Mode = DefaultMode });
+
+    public string GetLang(ulong id)
+        => _data.TryGetValue(id, out var u) && !string.IsNullOrWhiteSpace(u.Language) ? u.Language : DefaultLang;
+
+    public void SetLang(ulong id, string lang)
     {
-        if (!_data.TryGetValue(userId, out var st))
-        {
-            st = new UserSettings();
-            _data[userId] = st;
-            _ = QueueSave(); // фонове збереження
-        }
-        return st;
+        GetSettings(id).Language = lang;
+        _ = SaveInBackground(id);
     }
 
     public string GetMode(ulong id)
     {
-        if (!_modes.TryGetValue(id, out var mode))
-            return "random";
+        if (!_data.TryGetValue(id, out var u) || string.IsNullOrWhiteSpace(u.Mode))
+            return DefaultMode;
 
-        return mode.Equals("normal", StringComparison.OrdinalIgnoreCase)
-            ? "random"
-            : mode;
+        return u.Mode.Equals("normal", StringComparison.OrdinalIgnoreCase) ? DefaultMode : u.Mode;
     }
 
     public void SetMode(ulong id, string mode)
     {
-        _modes[id] = mode;
-        _ = QueueSave();
+        GetSettings(id).Mode = mode;
+        _ = SaveInBackground(id);
     }
 
-    public string GetLang(ulong id) => _langs.TryGetValue(id, out var l) ? l : "en";
-    public void SetLang(ulong id, string lang)
+    /// <summary>Зберігає всі дані одного користувача однією транзакцією.</summary>
+    public async Task SaveAsync(ulong userId)
     {
-        _langs[id] = lang;
-        _ = QueueSave();
+        var u = GetSettings(userId);
+
+        // Знімок, щоб не ловити зміну колекцій під час запису
+        var owned = u.OwnedPerks.ToList();
+        var missing = u.MissingPerks.ToList();
+        var ownedSurv = u.OwnedSurvivors.ToList();
+        var missingSurv = u.MissingSurvivors.ToList();
+        var lastRolled = JsonSerializer.Serialize(u.LastRolledPerks.ToList());
+
+        await _writeLock.WaitAsync();
+        try
+        {
+            using var conn = _db.Open();
+            using var tx = conn.BeginTransaction();
+            WriteUser(conn, tx, userId, u.Language, u.Mode, lastRolled, owned, missing, ownedSurv, missingSurv);
+            tx.Commit();
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
     }
 
-    private async Task LoadAsync()
+    private async Task SaveInBackground(ulong userId)
     {
-        if (!File.Exists(_file)) return;
-
-        await using var fs = File.OpenRead(_file);
-        var data = await JsonSerializer.DeserializeAsync<SettingsModel>(fs);
-
-        if (data?.modes != null)
-            foreach (var kv in data.modes)
-                _modes[kv.Key] = kv.Value;
-
-        if (data?.langs != null)
-            foreach (var kv in data.langs)
-                _langs[kv.Key] = kv.Value;
-
-        if (data?.users != null)
-            foreach (var kv in data.users)
-                _data[kv.Key] = kv.Value;
+        try { await SaveAsync(userId); }
+        catch (Exception ex) { Console.WriteLine($"[DB] Save failed for {userId}: {ex.Message}"); }
     }
 
-    private class SettingsModel
+    private static void WriteUser(
+        SqliteConnection conn, SqliteTransaction tx, ulong userId,
+        string lang, string mode, string lastRolledJson,
+        IEnumerable<string> ownedPerks, IEnumerable<string> missingPerks,
+        IEnumerable<string> ownedSurvivors, IEnumerable<string> missingSurvivors)
+    {
+        var id = (long)userId;
+
+        Exec(conn, tx, @"
+            INSERT INTO users (user_id, lang, mode, last_rolled) VALUES ($u, $l, $m, $r)
+            ON CONFLICT(user_id) DO UPDATE SET lang = $l, mode = $m, last_rolled = $r;",
+            ("$u", id), ("$l", string.IsNullOrWhiteSpace(lang) ? DefaultLang : lang),
+            ("$m", string.IsNullOrWhiteSpace(mode) ? DefaultMode : mode), ("$r", lastRolledJson));
+
+        Exec(conn, tx, "DELETE FROM user_perks WHERE user_id = $u;", ("$u", id));
+        Exec(conn, tx, "DELETE FROM user_survivors WHERE user_id = $u;", ("$u", id));
+
+        foreach (var p in missingPerks)
+            Exec(conn, tx, "INSERT OR REPLACE INTO user_perks VALUES ($u, $p, 0);", ("$u", id), ("$p", p));
+        foreach (var p in ownedPerks)
+            Exec(conn, tx, "INSERT OR REPLACE INTO user_perks VALUES ($u, $p, 1);", ("$u", id), ("$p", p));
+        foreach (var s in missingSurvivors)
+            Exec(conn, tx, "INSERT OR REPLACE INTO user_survivors VALUES ($u, $s, 0);", ("$u", id), ("$s", s));
+        foreach (var s in ownedSurvivors)
+            Exec(conn, tx, "INSERT OR REPLACE INTO user_survivors VALUES ($u, $s, 1);", ("$u", id), ("$s", s));
+    }
+
+    private static void Exec(SqliteConnection conn, SqliteTransaction tx, string sql, params (string, object)[] args)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        foreach (var (name, value) in args)
+            cmd.Parameters.AddWithValue(name, value);
+        cmd.ExecuteNonQuery();
+    }
+
+    private void LoadAll()
+    {
+        using var conn = _db.Open();
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT user_id, lang, mode, last_rolled FROM users;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var u = new UserSettings
+                {
+                    Language = r.GetString(1),
+                    Mode = r.GetString(2),
+                    LastRolledPerks = JsonSerializer.Deserialize<List<string>>(r.GetString(3)) ?? new()
+                };
+                _data[(ulong)r.GetInt64(0)] = u;
+            }
+        }
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT user_id, perk, owned FROM user_perks;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var u = GetSettings((ulong)r.GetInt64(0));
+                (r.GetInt64(2) == 1 ? u.OwnedPerks : u.MissingPerks).Add(r.GetString(1));
+            }
+        }
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT user_id, name, owned FROM user_survivors;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var u = GetSettings((ulong)r.GetInt64(0));
+                (r.GetInt64(2) == 1 ? u.OwnedSurvivors : u.MissingSurvivors).Add(r.GetString(1));
+            }
+        }
+
+        Console.WriteLine($"[DB] Loaded {_data.Count} users");
+    }
+
+    // ---------- Одноразова міграція зі старого user_settings.json ----------
+
+    private void ImportLegacyJsonIfNeeded()
+    {
+        var file = new[]
+            {
+                Path.Combine(Directory.GetCurrentDirectory(), "user_settings.json"),
+                Path.Combine(AppContext.BaseDirectory, "user_settings.json"),
+            }
+            .FirstOrDefault(File.Exists);
+
+        if (file is null)
+            return;
+
+        using var conn = _db.Open();
+        using (var check = conn.CreateCommand())
+        {
+            check.CommandText = "SELECT COUNT(*) FROM users;";
+            if ((long)(check.ExecuteScalar() ?? 0L) > 0)
+                return; // база вже заповнена, нічого не імпортуємо
+        }
+
+        LegacySettings? legacy;
+        try
+        {
+            legacy = JsonSerializer.Deserialize<LegacySettings>(File.ReadAllText(file));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DB] Could not read {file}: {ex.Message}");
+            return;
+        }
+        if (legacy is null)
+            return;
+
+        var ids = new HashSet<ulong>();
+        if (legacy.modes != null) ids.UnionWith(legacy.modes.Keys);
+        if (legacy.langs != null) ids.UnionWith(legacy.langs.Keys);
+        if (legacy.users != null) ids.UnionWith(legacy.users.Keys);
+        ids.Remove(0);
+
+        using var tx = conn.BeginTransaction();
+        foreach (var id in ids)
+        {
+            UserSettings? u = null;
+            legacy.users?.TryGetValue(id, out u);
+            u ??= new UserSettings();
+
+            var lang = legacy.langs != null && legacy.langs.TryGetValue(id, out var l) ? l : DefaultLang;
+            var mode = legacy.modes != null && legacy.modes.TryGetValue(id, out var m) ? m : DefaultMode;
+
+            WriteUser(conn, tx, id, lang, mode, JsonSerializer.Serialize(u.LastRolledPerks),
+                u.OwnedPerks, u.MissingPerks, u.OwnedSurvivors, u.MissingSurvivors);
+        }
+        tx.Commit();
+
+        File.Move(file, file + ".migrated", overwrite: true);
+        Console.WriteLine($"[DB] Imported {ids.Count} users from {file}");
+    }
+
+    private class LegacySettings
     {
         public Dictionary<ulong, string>? modes { get; set; }
         public Dictionary<ulong, string>? langs { get; set; }

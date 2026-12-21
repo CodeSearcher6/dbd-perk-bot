@@ -9,11 +9,17 @@ using DBDPerkBot.Services;
 var builder = Host.CreateDefaultBuilder(args)
     .ConfigureAppConfiguration(cfg =>
     {
-        cfg.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+        var baseDir = AppContext.BaseDirectory;
+        cfg.AddJsonFile(Path.Combine(baseDir, "appsettings.json"), optional: false, reloadOnChange: true);
+        // Локальні секрети (токен). Файл у .gitignore, приклад: appsettings.Local.example.json
+        cfg.AddJsonFile(Path.Combine(baseDir, "appsettings.Local.json"), optional: true, reloadOnChange: true);
+        cfg.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+        cfg.AddEnvironmentVariables();
     })
     .ConfigureServices((context, services) =>
     {
         services.AddSingleton<BotConfig>();
+        services.AddSingleton<BotDatabase>();
         services.AddSingleton<DiscordBot>();
 
         services.AddSingleton<PerkStore>();
@@ -36,9 +42,6 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<IAmNewbieCommand>();
         services.AddSingleton<CharacterPerksCommand>();
 
-
-
-
         services.AddSingleton<UserSettingsService>();
         services.AddSingleton<LocaleService>();
 
@@ -46,8 +49,6 @@ var builder = Host.CreateDefaultBuilder(args)
     });
 
 IHost app = builder.Build();
-
-await Database.EnsureInitializedAsync();
 
 var bot = app.Services.GetRequiredService<DiscordBot>();
 await bot.RunAsync();

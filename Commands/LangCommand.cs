@@ -15,11 +15,10 @@ public class LangCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "lang", out var args)) return;
 
-        var userId = msg.Author.Id;
+        var userId = ctx.UserId;
 
         // ✅ Користувач просто хоче побачити поточну мову
         if (string.IsNullOrWhiteSpace(args))
@@ -32,7 +31,7 @@ public class LangCommand
                 _ => "English"
             };
 
-            await msg.Channel.SendMessageAsync(
+            await ctx.ReplyAsync(
                 _loc.T(lang, "CurrentLang", langDisplay)
             );
 
@@ -45,7 +44,7 @@ public class LangCommand
         if (!_supported.Contains(newLang))
         {
             var cur = _users.GetLang(userId);
-            await msg.Channel.SendMessageAsync(_loc.T(cur, "InvalidLang"));
+            await ctx.ReplyAsync(_loc.T(cur, "InvalidLang"));
             return;
         }
 
@@ -58,7 +57,7 @@ public class LangCommand
             _ => "English"
         };
 
-        await msg.Channel.SendMessageAsync(
+        await ctx.ReplyAsync(
             _loc.T(newLang, "LangChanged", newDisplay)
         );
     }

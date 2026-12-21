@@ -1,0 +1,90 @@
+using Microsoft.Data.Sqlite;
+
+namespace DBDPerkBot.Services;
+
+/// <summary>
+/// Єдина SQLite база бота. Шлях береться з "Paths:Database" (за замовчуванням data/bot.db
+/// поруч із виконуваним файлом) і працює однаково на Windows і Linux.
+/// </summary>
+public class BotDatabase
+{
+    public string DbPath { get; }
+    private readonly string _connectionString;
+
+    public BotDatabase(IConfiguration config)
+    {
+        var configured = config["Paths:Database"];
+        if (string.IsNullOrWhiteSpace(configured))
+            configured = Path.Combine("data", "bot.db");
+
+        DbPath = Path.IsPathRooted(configured)
+            ? configured
+            : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, configured));
+
+        Directory.CreateDirectory(Path.GetDirectoryName(DbPath)!);
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = DbPath }.ToString();
+
+        Migrate();
+        Console.WriteLine($"[DB] Using {DbPath}");
+    }
+
+    public SqliteConnection Open()
+    {
+        var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        return conn;
+    }
+
+    private void Migrate()
+    {
+        using var conn = Open();
+
+        using (var wal = conn.CreateCommand())
+        {
+            wal.CommandText = "PRAGMA journal_mode = WAL;";
+            wal.ExecuteNonQuery();
+        }
+
+        long version;
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA user_version;";
+            version = (long)(cmd.ExecuteScalar() ?? 0L);
+        }
+
+        if (version < 1)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id      INTEGER PRIMARY KEY,
+                    lang         TEXT NOT NULL DEFAULT 'en',
+                    mode         TEXT NOT NULL DEFAULT 'random',
+                    last_rolled  TEXT NOT NULL DEFAULT '[]'
+                );
+
+                -- owned = 1: перк є у гравця, owned = 0: перка немає
+                CREATE TABLE IF NOT EXISTS user_perks (
+                    user_id  INTEGER NOT NULL,
+                    perk     TEXT NOT NULL,
+                    owned    INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, perk)
+                );
+
+                CREATE TABLE IF NOT EXISTS user_survivors (
+                    user_id  INTEGER NOT NULL,
+                    name     TEXT NOT NULL,
+                    owned    INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, name)
+                );
+
+                PRAGMA user_version = 1;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 2) { ... PRAGMA user_version = 2; }
+    }
+}

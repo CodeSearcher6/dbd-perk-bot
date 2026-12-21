@@ -17,25 +17,24 @@ public class DhtcCommand
         _loc = loc;
         _store = store;
     }
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "dhtc", out var args)) return;
 
-        var lang = _users.GetLang(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
 
         if (string.IsNullOrWhiteSpace(args))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Dhtc_Usage"));
+            await ctx.ReplyAsync(_loc.T(lang, "Dhtc_Usage"));
             return;
         }
 
         string name = args.Trim();
-        var user = _users.GetSettings(msg.Author.Id);
+        var user = _users.GetSettings(ctx.UserId);
 
         // базовий сурв — не можна
         if (DbDConstants.BaseSurvivors.Contains(name))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Dhtc_constSurv"));
+            await ctx.ReplyAsync(_loc.T(lang, "Dhtc_constSurv"));
             return;
         }
 
@@ -46,7 +45,7 @@ public class DhtcCommand
 
         if (perks.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Dhtc_NotFound"));
+            await ctx.ReplyAsync(_loc.T(lang, "Dhtc_NotFound"));
             return;
         }
 
@@ -60,12 +59,12 @@ public class DhtcCommand
         user.MissingSurvivors.Add(name);
         user.OwnedSurvivors.Remove(name);
 
-        await _users.SaveAsync(msg.Author.Id);
+        await _users.SaveAsync(ctx.UserId);
 
         var msgText = _loc.T(lang, "Dhtc_Success")
         .Replace("{name}", name)
         .Replace("{perks.Count}", perks.Count.ToString());
 
-        await msg.Channel.SendMessageAsync(msgText);
+        await ctx.ReplyAsync(msgText);
     }
 }

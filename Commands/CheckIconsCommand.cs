@@ -16,15 +16,14 @@ public class CheckIconsCommand
         _assetsPath = Path.Combine(AppContext.BaseDirectory, "assets", "Perks");
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "checkicons", out _)) return;
 
         try
         {
             if (!Directory.Exists(_assetsPath))
             {
-                await msg.Channel.SendMessageAsync($"❌ Assets folder not found: `{_assetsPath}`");
+                await ctx.ReplyAsync($"❌ Assets folder not found: `{_assetsPath}`");
                 return;
             }
 
@@ -43,7 +42,7 @@ public class CheckIconsCommand
 
             if (missing.Count == 0)
             {
-                await msg.Channel.SendMessageAsync("✅ Усі іконки знайдені!");
+                await ctx.ReplyAsync("✅ Усі іконки знайдені!");
                 return;
             }
 
@@ -51,7 +50,7 @@ public class CheckIconsCommand
             if (missing.Count <= 20)
             {
                 string report = "⚠️ Відсутні іконки:\n```\n" + string.Join("\n", missing) + "\n```";
-                await msg.Channel.SendMessageAsync(report);
+                await ctx.ReplyAsync(report);
                 return;
             }
 
@@ -59,14 +58,14 @@ public class CheckIconsCommand
             var filePath = Path.Combine(Path.GetTempPath(), "missing_icons.txt");
             await File.WriteAllLinesAsync(filePath, missing);
 
-            await msg.Channel.SendFileAsync(filePath, "📦 Багато відсутніх іконок — дивись файл");
+            await ctx.ReplyFileAsync(filePath, "📦 Багато відсутніх іконок — дивись файл");
 
             File.Delete(filePath);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[ERROR][CheckIcons] {ex}");
-            await msg.Channel.SendMessageAsync("❌ Error in !checkicons — check console.");
+            await ctx.ReplyAsync("❌ Error in !checkicons — check console.");
         }
     }
 

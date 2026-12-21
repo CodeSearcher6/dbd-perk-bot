@@ -21,20 +21,14 @@ public class CharacterPerksCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        string args;
-
-        if (!CommandParser.TryMatch(msg.Content, "charperks", out args) &&
-            !CommandParser.TryMatch(msg.Content, "scp", out args))
-            return;
-
-        var userId = msg.Author.Id;
+        var userId = ctx.UserId;
         var lang = _users.GetLang(userId);
 
         if (string.IsNullOrWhiteSpace(args))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "CharacterPerksUsage"));
+            await ctx.ReplyAsync(_loc.T(lang, "CharacterPerksUsage"));
             return;
         }
 
@@ -51,7 +45,7 @@ public class CharacterPerksCommand
 
         if (character == null)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "CharacterPerksNotFound"));
+            await ctx.ReplyAsync(_loc.T(lang, "CharacterPerksNotFound"));
             return;
         }
 
@@ -68,7 +62,7 @@ public class CharacterPerksCommand
 
         if (perks.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "CharacterPerksNotFound"));
+            await ctx.ReplyAsync(_loc.T(lang, "CharacterPerksNotFound"));
             return;
         }
 
@@ -78,7 +72,7 @@ public class CharacterPerksCommand
 
         string perkList = string.Join(", ", perks.Select(p => p.Name));
 
-        await msg.Channel.SendFileAsync(
+        await ctx.ReplyFileAsync(
             stream,
             "character-perks.png",
             $"{_loc.T(lang, "CharacterPerksReady", displayName)}\n{perkList}"

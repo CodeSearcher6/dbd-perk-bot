@@ -22,11 +22,10 @@ public class DpsmCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "dpsm", out _)) return;
 
-        var userId = msg.Author.Id;
+        var userId = ctx.UserId;
         var userLock = _userLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
         var lang = _users.GetLang(userId);
 
@@ -37,7 +36,7 @@ public class DpsmCommand
 
             var mode = _users.GetMode(userId);
 
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Generating"));
+            await ctx.ReplyAsync(_loc.T(lang, "Generating"));
 
             var perks = await _generator.Generate(mode, userId);
 
@@ -50,7 +49,7 @@ public class DpsmCommand
 
             string text = string.Join(", ", perks.Select(p => p.Name));
 
-            await msg.Channel.SendFileAsync(
+            await ctx.ReplyFileAsync(
                 stream,
                 "build.png",
                 $"{_loc.T(lang, "BuildReady")}\n{text}"
