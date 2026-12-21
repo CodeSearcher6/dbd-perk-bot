@@ -102,7 +102,7 @@ public class NewsService
         return items.OrderByDescending(i => i.Date).ToList();
     }
 
-    private static string Classify(string title, List<string> tags)
+    internal static string Classify(string title, List<string> tags)
     {
         var t = title.ToLowerInvariant();
         if (t.Contains("chapter") || t.Contains("new killer") || t.Contains("new survivor")) return "chapter";
@@ -112,7 +112,7 @@ public class NewsService
     }
 
     /// <summary>Прибирає BBCode/HTML і обрізає до першого абзацу.</summary>
-    private static string Summarize(string raw, int max)
+    internal static string Summarize(string raw, int max)
     {
         // [img src="..."][/img] і [img]...[/img]
         var s = Regex.Replace(raw, @"\[img[^\]]*\].*?\[/img\]", "", RegexOptions.IgnoreCase | RegexOptions.Singleline);
@@ -129,7 +129,7 @@ public class NewsService
         return s[..(cut > max / 2 ? cut : max)] + "…";
     }
 
-    private static string? FirstImage(string raw)
+    internal static string? FirstImage(string raw)
     {
         var m = Regex.Match(raw, @"\{STEAM_CLAN_IMAGE\}(/[^\s\[\]""]+\.(?:png|jpg|jpeg|gif))", RegexOptions.IgnoreCase);
         if (m.Success)
