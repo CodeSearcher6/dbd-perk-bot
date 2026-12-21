@@ -38,6 +38,10 @@ public class UsageMetricsService
         if (!_enabled)
             return;
 
+        // бот може працювати тижнями без перезапуску — чистимо старі записи раз на добу
+        if (DateTime.UtcNow - _lastPurgeUtc > TimeSpan.FromDays(1))
+            Purge();
+
         try
         {
             using var conn = _db.Open();
@@ -150,8 +154,11 @@ public class UsageMetricsService
             row(r);
     }
 
+    private DateTime _lastPurgeUtc;
+
     private void Purge()
     {
+        _lastPurgeUtc = DateTime.UtcNow;
         if (_retentionDays <= 0)
             return;
 

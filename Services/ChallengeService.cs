@@ -28,7 +28,8 @@ public class ChallengeService
     public static DateTime WeekEndsUtc(DateTime utcNow)
     {
         var monday = ISOWeek.ToDateTime(ISOWeek.GetYear(utcNow), ISOWeek.GetWeekOfYear(utcNow), DayOfWeek.Monday);
-        return monday.AddDays(7);
+        // ToDateTime повертає Kind=Unspecified — без цього час "зсунеться" на часовий пояс ПК
+        return DateTime.SpecifyKind(monday.AddDays(7), DateTimeKind.Utc);
     }
 
     public WeeklyChallenge Current() => ForWeek(WeekKey(DateTime.UtcNow));

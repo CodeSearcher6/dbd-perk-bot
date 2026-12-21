@@ -56,16 +56,17 @@ public class UserSettingsService
     {
         var u = GetSettings(userId);
 
-        // Знімок, щоб не ловити зміну колекцій під час запису
-        var owned = u.OwnedPerks.ToList();
-        var missing = u.MissingPerks.ToList();
-        var ownedSurv = u.OwnedSurvivors.ToList();
-        var missingSurv = u.MissingSurvivors.ToList();
-        var lastRolled = JsonSerializer.Serialize(u.LastRolledPerks.ToList());
-
         await _writeLock.WaitAsync();
         try
         {
+            // Знімок береться всередині блокування: інакше два паралельні збереження
+            // могли б записати старіший стан поверх новішого
+            var owned = u.OwnedPerks.ToList();
+            var missing = u.MissingPerks.ToList();
+            var ownedSurv = u.OwnedSurvivors.ToList();
+            var missingSurv = u.MissingSurvivors.ToList();
+            var lastRolled = JsonSerializer.Serialize(u.LastRolledPerks.ToList());
+
             using var conn = _db.Open();
             using var tx = conn.BeginTransaction();
             WriteUser(conn, tx, userId, u.Language, u.Mode, lastRolled, owned, missing, ownedSurv, missingSurv);

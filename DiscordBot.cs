@@ -19,6 +19,7 @@ public class DiscordBot
     private readonly NewsService _news;
     private int _newsWatchStarted;
     private int _challengeWatchStarted;
+    private const int MaxAnnouncedCharacters = 6;
     private readonly ChallengeCommand _challengeCommand;
     private readonly ChallengeService _challenges;
     private readonly PerkStore _store;
@@ -328,6 +329,12 @@ public class DiscordBot
         var channelId = _config.NewsChannelId != 0 ? _config.NewsChannelId : _config.LogChannelId;
         if (channelId == 0 || report.NewSurvivors.Count + report.NewKillers.Count == 0)
             return;
+        // Багато "нових" одразу = перший синк старої бази, а не нова глава. Не спамимо канал.
+        if (report.NewSurvivors.Count + report.NewKillers.Count > MaxAnnouncedCharacters)
+        {
+            Console.WriteLine($"[SYNC] {report.NewSurvivors.Count + report.NewKillers.Count} new characters at once, skipping announcements");
+            return;
+        }
         if (await _client.GetChannelAsync(channelId) is not IMessageChannel channel)
             return;
 
@@ -410,12 +417,19 @@ public class DiscordBot
         _metrics.Record(ctx.User.Id, ctx.Guild?.Id, name, options.Count > 0 ? string.Join(", ", options) : null, "slash", success);
     }
 
-    private async Task OnMessageAsync(SocketMessage msg)
+    private Task OnMessageAsync(SocketMessage msg)
     {
-        if (msg.Author.IsBot) return;
-        if (!CommandParser.TryParse(msg.Content, out var command, out var args)) return;
-        if (!_textCommands.TryGetValue(command, out var handler)) return;
+        if (msg.Author.IsBot) return Task.CompletedTask;
+        if (!CommandParser.TryParse(msg.Content, out var command, out var args)) return Task.CompletedTask;
+        if (!_textCommands.TryGetValue(command, out var handler)) return Task.CompletedTask;
 
+        // Команди ходять у мережу й малюють картинки — не блокуємо gateway Discord, поки вони працюють
+        _ = Task.Run(() => RunTextCommandAsync(msg, command, args, handler));
+        return Task.CompletedTask;
+    }
+
+    private async Task RunTextCommandAsync(SocketMessage msg, string command, string args, Func<IBotContext, string, Task> handler)
+    {
         bool ok = true;
         try
         {
