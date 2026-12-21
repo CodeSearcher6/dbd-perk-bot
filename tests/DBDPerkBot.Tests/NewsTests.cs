@@ -52,7 +52,14 @@ internal sealed class FakeCtx : IBotContext
         return Task.CompletedTask;
     }
 
-    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null) => ReplyAsync(text, embed);
+    public List<string> Files { get; } = new();
+
+    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null)
+    {
+        Assert.True(stream.Length > 0);
+        Files.Add(fileName);
+        return ReplyAsync(text, embed);
+    }
     public Task ReplyFileAsync(string filePath, string? text = null) => ReplyAsync(text);
 }
 
@@ -165,7 +172,7 @@ public class DefaultSettingsTests
 
 public class KillerOwnershipTests
 {
-    private static (TestEnv Env, PerkStore Store, UserSettingsService Users) Setup()
+    internal static (TestEnv Env, PerkStore Store, UserSettingsService Users) Setup()
     {
         var env = new TestEnv();
         var store = env.Store();

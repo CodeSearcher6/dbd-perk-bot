@@ -37,4 +37,4 @@
 - Вмикається через `Pro:Enabled` в `appsettings.json`.
 
 **Якість**
-- Автотести: `tests/DBDPerkBot.Tests` (40 тестів).
+- Автотести: `tests/DBDPerkBot.Tests` (50 тестів).
