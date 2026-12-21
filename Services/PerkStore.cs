@@ -12,13 +12,14 @@ namespace DBDPerkBot.Services;
 public class PerkStore
 {
     private readonly BotDatabase _db;
-    private readonly string[] _iconDirs;
-    private volatile Snapshot _snap = new(new(), new(), new(StringComparer.OrdinalIgnoreCase));
+    private readonly string[] _defaultIconDirs;
+    private volatile Snapshot _snap = new(new(), new(), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
 
     private sealed record Snapshot(
         List<PerkMeta> Survivor,
         List<PerkMeta> Killer,
-        Dictionary<string, string> Icons);
+        Dictionary<string, string> DefaultIcons,
+        Dictionary<string, string> PackIcons);
 
     /// <summary>Перки вижилих (включно із загальними).</summary>
     public List<PerkMeta> SurvivorPerks => _snap.Survivor;
@@ -33,7 +34,10 @@ public class PerkStore
         .Distinct(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Папка, куди sync завантажує нові іконки.</summary>
-    public string DownloadedIconsDir => _iconDirs[1];
+    public string DownloadedIconsDir { get; }
+
+    /// <summary>Папка активного паку іконок (напр. з NightLight). Має пріоритет над стандартними.</summary>
+    public string IconPackDir { get; }
 
     public PerkStore(BotDatabase db, IConfiguration config)
     {
@@ -45,8 +49,14 @@ public class PerkStore
         if (!Path.IsPathRooted(downloaded))
             downloaded = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, downloaded));
         Directory.CreateDirectory(downloaded);
+        DownloadedIconsDir = downloaded;
 
-        _iconDirs = new[] { Path.Combine(AppContext.BaseDirectory, "assets", "Perks"), downloaded };
+        var pack = config["Paths:IconPack"];
+        if (string.IsNullOrWhiteSpace(pack))
+            pack = Path.Combine("data", "iconpack");
+        IconPackDir = Path.IsPathRooted(pack) ? pack : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, pack));
+
+        _defaultIconDirs = new[] { Path.Combine(AppContext.BaseDirectory, "assets", "Perks"), downloaded };
 
         SeedFromJsonIfEmpty();
         Reload();
@@ -78,15 +88,23 @@ public class PerkStore
             }
         }
 
+        var defaults = IndexIcons(_defaultIconDirs);
+        var pack = IndexIcons(new[] { IconPackDir });
+
+        _snap = new Snapshot(survivor, killer, defaults, pack);
+        Console.WriteLine($"[CATALOG] {survivor.Count} survivor perks, {killer.Count} killer perks, " +
+                          $"{defaults.Count} icons" + (pack.Count > 0 ? $" + {pack.Count} from icon pack" : ""));
+    }
+
+    private static Dictionary<string, string> IndexIcons(IEnumerable<string> dirs)
+    {
         var icons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var dir in _iconDirs.Where(Directory.Exists))
+        foreach (var dir in dirs.Where(Directory.Exists))
         {
-            foreach (var file in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories))
+            foreach (var file in Directory.GetFiles(dir, "*.png", SearchOption.AllDirectories))
                 icons.TryAdd(Normalize(Path.GetFileName(file)), file);
         }
-
-        _snap = new Snapshot(survivor, killer, icons);
-        Console.WriteLine($"[CATALOG] {survivor.Count} survivor perks, {killer.Count} killer perks, {icons.Count} icons");
+        return icons;
     }
 
     private void SeedFromJsonIfEmpty()
@@ -144,12 +162,21 @@ public class PerkStore
     }
 
     /// <summary>Повертає повний шлях до іконки, ігноруючи регістр/префікси/дефіси тощо.</summary>
+    /// <summary>Іконка з паку, якщо він є, інакше стандартна.</summary>
     public string? ResolveIcon(string iconFromCatalog)
+        => Find(_snap.PackIcons, iconFromCatalog) ?? Find(_snap.DefaultIcons, iconFromCatalog);
+
+    /// <summary>Лише стандартна іконка (без паку) — щоб sync знав, що докачати.</summary>
+    public string? ResolveDefaultIcon(string iconFromCatalog) => Find(_snap.DefaultIcons, iconFromCatalog);
+
+    /// <summary>Чи є для перка іконка в активному паку.</summary>
+    public bool HasPackIcon(string iconFromCatalog) => Find(_snap.PackIcons, iconFromCatalog) != null;
+
+    private static string? Find(Dictionary<string, string> icons, string name)
     {
-        var icons = _snap.Icons;
-        if (icons.TryGetValue(Normalize(iconFromCatalog), out var path))
+        if (icons.TryGetValue(Normalize(name), out var path))
             return path;
-        if (icons.TryGetValue(Normalize(RemoveAccents(iconFromCatalog)), out path))
+        if (icons.TryGetValue(Normalize(RemoveAccents(name)), out path))
             return path;
         return null;
     }

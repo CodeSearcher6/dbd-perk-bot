@@ -123,7 +123,7 @@ public class CatalogSyncService
                 var existing = _store.SurvivorPerks.Concat(_store.KillerPerks)
                     .FirstOrDefault(x => Key(x.perk) == Key(name));
                 var perkName = existing?.perk ?? name;
-                var existingImage = existing != null && _store.ResolveIcon(existing.image) != null ? existing.image : image;
+                var existingImage = existing != null && _store.ResolveDefaultIcon(existing.image) != null ? existing.image : image;
 
                 if (owner != PerkMeta.GeneralCharacter && previousOwner.TryGetValue(Key(name), out var oldOwner) && oldOwner != owner)
                     renamedCharacters[oldOwner] = owner;
@@ -162,7 +162,7 @@ public class CatalogSyncService
     private async Task DownloadMissingIconsAsync(CatalogSyncReport report, CancellationToken ct)
     {
         var missing = _store.SurvivorPerks.Concat(_store.KillerPerks)
-            .Where(p => _store.ResolveIcon(p.image) == null)
+            .Where(p => _store.ResolveDefaultIcon(p.image) == null)
             .ToList();
         if (missing.Count == 0)
             return;

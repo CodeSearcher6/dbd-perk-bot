@@ -9,11 +9,53 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
 {
     private readonly CatalogSyncService _sync;
     private readonly CheckIconsCommand _checkIcons;
+    private readonly IconPackService _packs;
 
-    public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons)
+    public AdminModule(CatalogSyncService sync, CheckIconsCommand checkIcons, IconPackService packs)
     {
         _sync = sync;
         _checkIcons = checkIcons;
+        _packs = packs;
+    }
+
+    [SlashCommand("iconpack", "Use a perk icon pack (.zip). A new version replaces the old one")]
+    public async Task IconPack(
+        [Summary("zip", "Icon pack .zip (e.g. downloaded from NightLight). Leave empty to see the current pack")]
+        IAttachment? zip = null,
+        [Summary("name", "Pack name, e.g. Faery's Galaxy Pack v2")] string? name = null)
+    {
+        await DeferAsync();
+
+        if (zip == null)
+        {
+            var current = _packs.Describe();
+            await FollowupAsync(embed: IconPackFormatter.ToEmbed(current, imported: false));
+            return;
+        }
+
+        if (!zip.Filename.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            await FollowupAsync("❌ Attach a .zip file.");
+            return;
+        }
+
+        try
+        {
+            var result = await _packs.ImportFromUrlAsync(zip.Url, string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(zip.Filename) : name);
+            await FollowupAsync(embed: IconPackFormatter.ToEmbed(result, imported: true));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ICONPACK] {ex}");
+            await FollowupAsync($"❌ Icon pack import failed: {ex.Message}");
+        }
+    }
+
+    [SlashCommand("iconpack-reset", "Stop using the icon pack and go back to default icons")]
+    public async Task IconPackReset()
+    {
+        await DeferAsync();
+        await FollowupAsync(_packs.Remove() ? "♻️ Icon pack removed, default icons are back." : "No icon pack is active.");
     }
 
     [SlashCommand("sync", "Import new survivors, killers, perks and icons")]
@@ -38,6 +80,33 @@ public class AdminModule : InteractionModuleBase<SocketInteractionContext>
         await DeferAsync();
         await _checkIcons.Execute(new InteractionBotContext(Context.Interaction), "");
     }
+}
+
+public static class IconPackFormatter
+{
+    public static Embed ToEmbed(IconPackResult? r, bool imported)
+    {
+        var eb = new EmbedBuilder().WithColor(BotStyle.Embed);
+
+        if (r == null)
+            return eb.WithTitle("🖼️ No icon pack")
+                .WithDescription("Default icons are used. Attach a .zip to `/admin iconpack` to use a pack.")
+                .Build();
+
+        var missing = r.NotInPack.Count == 0
+            ? "—"
+            : string.Join(", ", r.NotInPack.Take(15)) + (r.NotInPack.Count > 15 ? $" … (+{r.NotInPack.Count - 15})" : "");
+
+        return eb.WithTitle(imported ? $"🖼️ Icon pack imported: {r.Info.Name}" : $"🖼️ Current icon pack: {r.Info.Name}")
+            .AddField("Coverage", $"{BotStyle.ProgressBar(r.PerksCovered, r.PerksTotal)} **{r.PerksCovered}** of {r.PerksTotal} perks")
+            .AddField("Default icon used for", missing)
+            .WithFooter($"{r.Info.Files} files · imported {r.Info.ImportedAtUtc:yyyy-MM-dd HH:mm} UTC")
+            .Build();
+    }
+
+    public static string ToText(IconPackResult r) =>
+        $"Icon pack '{r.Info.Name}': {r.Info.Files} files, covers {r.PerksCovered} of {r.PerksTotal} perks.\n" +
+        $"Default icon used for ({r.NotInPack.Count}): {string.Join(", ", r.NotInPack)}";
 }
 
 public static class SyncReportFormatter

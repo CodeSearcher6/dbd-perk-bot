@@ -24,6 +24,7 @@ var builder = Host.CreateDefaultBuilder(args)
 
         services.AddSingleton<PerkStore>();
         services.AddSingleton<CatalogSyncService>();
+        services.AddSingleton<IconPackService>();
         services.AddSingleton<RandomService>();
         services.AddSingleton<BuildGenerator>();
         services.AddSingleton<ImageComposer>();
@@ -60,6 +61,26 @@ if (args.Contains("sync", StringComparer.OrdinalIgnoreCase))
 {
     var report = await app.Services.GetRequiredService<CatalogSyncService>().SyncAsync();
     Console.WriteLine(DBDPerkBot.Interactions.SyncReportFormatter.ToText(report));
+    return;
+}
+
+// `dotnet run -- iconpack <шлях до zip> [назва]` — імпорт паку іконок; `iconpack reset` — повернути стандартні
+var packIdx = Array.FindIndex(args, a => a.Equals("iconpack", StringComparison.OrdinalIgnoreCase));
+if (packIdx >= 0)
+{
+    var packs = app.Services.GetRequiredService<IconPackService>();
+    var target = args.ElementAtOrDefault(packIdx + 1);
+
+    if (target is null)
+        Console.WriteLine("Usage: iconpack <path-to-zip> [name] | iconpack reset");
+    else if (target.Equals("reset", StringComparison.OrdinalIgnoreCase))
+        Console.WriteLine(packs.Remove() ? "Icon pack removed." : "No icon pack is active.");
+    else
+    {
+        var name = args.ElementAtOrDefault(packIdx + 2) ?? Path.GetFileNameWithoutExtension(target);
+        var result = await packs.ImportZipAsync(target, name);
+        Console.WriteLine(DBDPerkBot.Interactions.IconPackFormatter.ToText(result));
+    }
     return;
 }
 
