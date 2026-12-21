@@ -21,7 +21,15 @@ public class PerkStore
         Dictionary<string, string> DefaultIcons,
         Dictionary<string, string> PackIcons);
 
-    /// <summary>Перки вижилих (включно із загальними).</summary>
+    /// <summary>
+    /// Перк, який є в кожного: базового персонажа або загальний (без власника).
+    /// Такий перк не може бути "відсутнім".
+    /// </summary>
+    public bool IsAlwaysOwned(string perk)
+        => DbDConstants.BasePerks.Contains(perk)
+           || SurvivorPerks.Concat(KillerPerks).Any(p => p.IsGeneral && p.perk.Equals(perk, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Перки вцілілих (включно із загальними).</summary>
     public List<PerkMeta> SurvivorPerks => _snap.Survivor;
 
     /// <summary>Перки вбивць (включно із загальними).</summary>

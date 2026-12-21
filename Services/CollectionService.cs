@@ -16,13 +16,22 @@ public class CollectionService
     /// <summary>Персонажі, яких можна відмічати (без базових вижилих — вони є в усіх), за алфавітом.</summary>
     public List<string> Characters(string role)
         => (role == "killer" ? _store.KillerNames : _store.SurvivorNames)
-            .Where(n => !DbDConstants.BaseSurvivors.Contains(n))
+            .Where(n => !DbDConstants.IsBaseCharacter(n))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    /// <summary>
+    /// Розбиває персонажів на меню порівну (51 → 17/17/17), щоб не було меню з одним пунктом.
+    /// </summary>
     public List<List<string>> Menus(string role)
-        => Characters(role).Chunk(MenuSize).Select(c => c.ToList()).ToList();
+    {
+        var all = Characters(role);
+        if (all.Count == 0) return new();
+        int count = (all.Count + MenuSize - 1) / MenuSize;
+        int size = (all.Count + count - 1) / count;
+        return all.Chunk(size).Select(c => c.ToList()).ToList();
+    }
 
     private IEnumerable<PerkMeta> PerksOf(string character)
         => _store.SurvivorPerks.Concat(_store.KillerPerks).Where(p => p.name == character);
@@ -31,7 +40,7 @@ public class CollectionService
     public int MarkOwned(UserSettings u, string character)
     {
         var perks = PerksOf(character).Select(p => p.perk).ToList();
-        foreach (var p in perks.Where(p => !DbDConstants.BasePerks.Contains(p)))
+        foreach (var p in perks.Where(p => !_store.IsAlwaysOwned(p)))
         {
             u.OwnedPerks.Add(p);
             u.MissingPerks.Remove(p);
@@ -45,7 +54,7 @@ public class CollectionService
     public int MarkMissing(UserSettings u, string character)
     {
         var perks = PerksOf(character).Where(p => !p.IsGeneral).Select(p => p.perk).ToList();
-        foreach (var p in perks.Where(p => !DbDConstants.BasePerks.Contains(p)))
+        foreach (var p in perks.Where(p => !_store.IsAlwaysOwned(p)))
         {
             u.MissingPerks.Add(p);
             u.OwnedPerks.Remove(p);

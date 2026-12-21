@@ -149,8 +149,8 @@
     "BtnAgain": "🔄 Again",
     "BtnMissing": "Don't have {0}",
     "NotYourBuild": "That's not your build 🙂 Roll your own with /build.",
-    "CollectionIntroSurvivor": "Tick the survivors you own. Changes are saved right after each list. Base survivors (Dwight, Meg, Claudette, Jake) don't need ticking.",
-    "CollectionIntroKiller": "Tick the killers you own. Changes are saved right after each list.",
+    "CollectionIntroSurvivor": "Tick the survivors you own. Changes are saved right after each list. Base survivors (Dwight, Meg, Claudette, Jake, Nea) don't need ticking.",
+    "CollectionIntroKiller": "Tick the killers you own. Changes are saved right after each list. Base killers (Trapper, Wraith, Hillbilly, Nurse) don't need ticking.",
     "CollectionSaved": "✅ Saved: you own {0} of {1} in this list.",
     "HelpCollection": "`/collection` — tick boxes to quickly mark all your survivors or killers",
     "PerkUsage": "Name a perk: `/perk name:Dead Hard`",
@@ -176,7 +176,8 @@
     "MyBuildsDeleted": "🗑️ Build #{0} deleted.",
     "MyBuildsNotFound": "No build number {0}. See the list: `/mybuilds`.",
     "Cooldown": "⏳ Slow down! Try again in {0}s.",
-    "HelpMyBuilds": "`/mybuilds` — saved builds (💾 button under a build)"
+    "HelpMyBuilds": "`/mybuilds` — saved builds (💾 button under a build)",
+    "DhtpSkippedBase": "ℹ️ {0} is a base or general perk. Everyone has it, so it can't be marked as missing."
   },
   "perks": {}
 }

@@ -24,7 +24,14 @@ public class GuideService
     private readonly string? _apiKey;
     private readonly TimeSpan _cacheLifetime;
     private readonly string _apiBase;
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static readonly HttpClient Http = CreateHttp();
+
+    private static HttpClient CreateHttp()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(CatalogSyncService.UserAgent);
+        return http;
+    }
     private readonly SemaphoreSlim _gate = new(1, 1);   // один запит до Claude за раз
 
     public GuideService(BotDatabase db, PerkStore store, IConfiguration config)

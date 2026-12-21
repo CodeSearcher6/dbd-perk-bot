@@ -185,8 +185,8 @@ public class KillerOwnershipTests
         {
             foreach (var (perk, killer) in new[]
             {
-                ("A Nurse's Calling", "The Nurse"), ("Stridor", "The Nurse"), ("Thanatophobia", "The Nurse"),
-                ("Brutal Strength", "The Trapper"), ("Agitation", "The Trapper"), ("Unnerving Presence", "The Trapper"),
+                ("Spirit Fury", "The Spirit"), ("Rancor", "The Spirit"), ("Hex: Haunted Ground", "The Spirit"),
+                ("Hex: Ruin", "The Hag"), ("Hex: The Third Seal", "The Hag"), ("Hex: Devour Hope", "The Hag"),
                 ("Bitter Murmur", "General"), ("Deerstalker", "General"), ("Distressing", "General"),
             })
                 PerkStore.UpsertPerk(conn, tx, perk, "killer", killer, perk);
@@ -204,18 +204,18 @@ public class KillerOwnershipTests
         var loc = new LocaleService();
         var ctx = new FakeCtx();
 
-        await new IHaveCommand(users, store, loc).Execute(ctx, "nurse");
+        await new IHaveCommand(users, store, loc).Execute(ctx, "spirit");
         var u = users.GetSettings(ctx.UserId);
-        Assert.Contains("The Nurse", u.OwnedSurvivors);
-        Assert.Contains("Stridor", u.OwnedPerks);
+        Assert.Contains("The Spirit", u.OwnedSurvivors);
+        Assert.Contains("Rancor", u.OwnedPerks);
 
-        await new IHaveCommand(users, store, loc).Execute(ctx, "brutal strength");
-        Assert.Contains("Brutal Strength", u.OwnedPerks);
+        await new IHaveCommand(users, store, loc).Execute(ctx, "hex: ruin");
+        Assert.Contains("Hex: Ruin", u.OwnedPerks);
 
-        await new DhtcCommand(users, store, loc).Execute(ctx, "The Nurse");
-        Assert.Contains("Stridor", u.MissingPerks);
-        Assert.DoesNotContain("Stridor", u.OwnedPerks);
-        Assert.Contains("The Nurse", u.MissingSurvivors);
+        await new DhtcCommand(users, store, loc).Execute(ctx, "The Spirit");
+        Assert.Contains("Rancor", u.MissingPerks);
+        Assert.DoesNotContain("Rancor", u.OwnedPerks);
+        Assert.Contains("The Spirit", u.MissingSurvivors);
     }
 
     [Fact]
@@ -224,8 +224,8 @@ public class KillerOwnershipTests
         var (env, store, users) = Setup();
         using var _ = env;
         var u = users.GetSettings(5);
-        u.OwnedPerks.Add("Brutal Strength");
-        u.OwnedPerks.Add("Agitation");
+        u.OwnedPerks.Add("Hex: Ruin");
+        u.OwnedPerks.Add("Hex: The Third Seal");
         u.MissingPerks.Add("Bitter Murmur");
 
         var generator = new BuildGenerator(store, new RandomService(), users);
@@ -235,7 +235,7 @@ public class KillerOwnershipTests
             Assert.Equal(4, build.Distinct().Count());
             Assert.DoesNotContain("Bitter Murmur", build);
             // лише позначений перк + загальні
-            Assert.All(build, p => Assert.Contains(p, new[] { "Brutal Strength", "Agitation", "Deerstalker", "Distressing" }));
+            Assert.All(build, p => Assert.Contains(p, new[] { "Hex: Ruin", "Hex: The Third Seal", "Deerstalker", "Distressing" }));
         }
     }
 }

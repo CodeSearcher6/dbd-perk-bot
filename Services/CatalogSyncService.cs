@@ -28,6 +28,9 @@ public class CatalogSyncService
     private readonly PerkStore _store;
     private readonly BotDatabase _db;
     private readonly UserSettingsService _users;
+    /// <summary>Чесний User-Agent бота для зовнішніх API.</summary>
+    public const string UserAgent = "AdaBongDiscordBot/1.0 (+https://github.com/CodeSearcher6/dbd-perk-bot)";
+
     private readonly HttpClient _http;
     private readonly string _apiBase;
     private readonly string _wikiApi;
@@ -46,7 +49,7 @@ public class CatalogSyncService
         _wikiApi = config["Catalog:WikiApiUrl"] ?? "https://deadbydaylight.wiki.gg/api.php";
 
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("AdaBongDiscordBot/1.0 (+https://github.com/CodeSearcher6/dbd-perk-bot)");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
     }
 
     public async Task<CatalogSyncReport> SyncAsync(CancellationToken ct = default)

@@ -8,11 +8,13 @@ public class DhtpCommand
 {
     private readonly UserSettingsService _users;
     private readonly LocaleService _loc;
+    private readonly PerkStore _store;
 
-    public DhtpCommand(UserSettingsService users, LocaleService loc)
+    public DhtpCommand(UserSettingsService users, LocaleService loc, PerkStore store)
     {
         _users = users;
         _loc = loc;
+        _store = store;
     }
 
     public async Task Execute(IBotContext ctx, string args)
@@ -62,19 +64,30 @@ public class DhtpCommand
             return;
         }
 
-        foreach (var i in parsed)
+        var skipped = new List<string>();
+        int saved = 0;
+        foreach (var i in parsed.Distinct())
         {
             var perk = user.LastRolledPerks[i];
 
-            if (DbDConstants.BasePerks.Contains(perk))
-                continue; // базові не чіпаємо
+            // базові й загальні перки є в усіх — їх не можна позначити відсутніми
+            if (_store.IsAlwaysOwned(perk))
+            {
+                skipped.Add(perk);
+                continue;
+            }
 
             user.MissingPerks.Add(perk);
             user.OwnedPerks.Remove(perk);
+            saved++;
         }
 
-        await _users.SaveAsync(ctx.UserId);
+        if (saved > 0)
+            await _users.SaveAsync(ctx.UserId);
 
-        await ctx.ReplyAsync(_loc.T(lang, "DhtpSaved"));
+        var reply = saved > 0 ? _loc.T(lang, "DhtpSaved") : "";
+        if (skipped.Count > 0)
+            reply = (reply + "\n" + _loc.T(lang, "DhtpSkippedBase", string.Join(", ", skipped))).Trim();
+        await ctx.ReplyAsync(reply);
     }
 }

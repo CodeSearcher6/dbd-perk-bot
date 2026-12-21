@@ -214,10 +214,10 @@ public class MetricsTests
         var metrics = new UsageMetricsService(env.Db, env.Config);
         metrics.Record(1, null, "survivor-perks", "survivor=Meg Thomas", "slash", true);
         metrics.Record(2, null, "survivor-perks", "survivor=Meg Thomas", "slash", true);
-        metrics.Record(2, null, "build", "role=killer, killer=The Nurse", "slash", true);
+        metrics.Record(2, null, "build", "role=killer, killer=The Spirit", "slash", true);
 
         Assert.Equal(("Meg Thomas", 2), metrics.TopOptionValues("survivor-perks", "survivor", 30).Single());
-        Assert.Equal(("The Nurse", 1), metrics.TopOptionValues("build", "killer", 30).Single());
+        Assert.Equal(("The Spirit", 1), metrics.TopOptionValues("build", "killer", 30).Single());
 
         var stats = metrics.GetStats(7);
         Assert.Equal(3, stats.TotalCommands);

@@ -40,8 +40,8 @@ public class PerkCommand
         var share = (int)Math.Round(stats.Frequency(perk.perk) * 100);
         var tags = PerkTagger.Split(perk.tags).Where(t => t != PerkTagger.Exhaustion).Select(t => _loc.T(lang, "Tag_" + t)).ToList();
         var user = _users.GetSettings(ctx.UserId);
-        var status = user.MissingPerks.Contains(perk.perk) ? "PerkStatusMissing"
-            : perk.IsGeneral || user.OwnedPerks.Contains(perk.perk) ? "PerkStatusOwned" : "PerkStatusUnknown";
+        var status = perk.IsGeneral || _store.IsAlwaysOwned(perk.perk) || user.OwnedPerks.Contains(perk.perk) ? "PerkStatusOwned"
+            : user.MissingPerks.Contains(perk.perk) ? "PerkStatusMissing" : "PerkStatusUnknown";
 
         var embed = new EmbedBuilder()
             .WithColor(BotStyle.Embed)

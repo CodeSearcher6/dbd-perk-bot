@@ -149,8 +149,8 @@
     "BtnAgain": "🔄 Encore",
     "BtnMissing": "Je n'ai pas {0}",
     "NotYourBuild": "Ce n'est pas ton build 🙂 Génère le tien avec /build.",
-    "CollectionIntroSurvivor": "Coche les survivants que tu possèdes. Les changements sont enregistrés après chaque liste. Inutile de cocher les survivants de base (Dwight, Meg, Claudette, Jake).",
-    "CollectionIntroKiller": "Coche les tueurs que tu possèdes. Les changements sont enregistrés après chaque liste.",
+    "CollectionIntroSurvivor": "Coche les survivants que tu possèdes. Les changements sont enregistrés après chaque liste. Inutile de cocher les survivants de base (Dwight, Meg, Claudette, Jake, Nea).",
+    "CollectionIntroKiller": "Coche les tueurs que tu possèdes. Les changements sont enregistrés après chaque liste. Inutile de cocher les tueurs de base (Trappeur, Spectre, Péquenaud, Infirmière).",
     "CollectionSaved": "✅ Enregistré : tu en as {0} sur {1} dans cette liste.",
     "HelpCollection": "`/collection` — cases à cocher pour marquer rapidement tous tes survivants ou tueurs",
     "PerkUsage": "Indique un atout : `/perk name:Dead Hard`",
@@ -176,7 +176,8 @@
     "MyBuildsDeleted": "🗑️ Build #{0} supprimé.",
     "MyBuildsNotFound": "Aucun build numéro {0}. Voir la liste : `/mybuilds`.",
     "Cooldown": "⏳ Doucement ! Réessaie dans {0} s.",
-    "HelpMyBuilds": "`/mybuilds` — builds enregistrés (bouton 💾 sous un build)"
+    "HelpMyBuilds": "`/mybuilds` — builds enregistrés (bouton 💾 sous un build)",
+    "DhtpSkippedBase": "ℹ️ {0} est une compétence de base ou générale. Tout le monde l'a, elle ne peut donc pas être marquée comme manquante."
   },
   "perks": {}
 }

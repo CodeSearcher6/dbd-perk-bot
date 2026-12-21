@@ -14,7 +14,7 @@ public class BuildButtonsTests
 {
     [Theory]
     [InlineData("")]
-    [InlineData("killer The Nurse")]
+    [InlineData("killer The Spirit")]
     [InlineData("killer The Ghost Face")]
     public void ArgsRoundTrip(string args)
     {
@@ -26,11 +26,11 @@ public class BuildButtonsTests
     [Fact]
     public void ButtonsForBuild()
     {
-        var c = BuildButtons.Create(123456789012345678, "killer The Nurse", 4, "ua", new LocaleService());
+        var c = BuildButtons.Create(123456789012345678, "killer The Spirit", 4, "ua", new LocaleService());
         var buttons = c.Components.OfType<ActionRowComponent>().SelectMany(r => r.Components).OfType<ButtonComponent>().ToList();
 
         Assert.Equal(6, buttons.Count);
-        Assert.Equal("ba:123456789012345678:killer_The_Nurse", buttons[0].CustomId);
+        Assert.Equal("ba:123456789012345678:killer_The_Spirit", buttons[0].CustomId);
         Assert.Equal("bm:123456789012345678:4", buttons[4].CustomId);
         Assert.Equal("bs:123456789012345678", buttons[5].CustomId);   // окремим рядком
         Assert.All(buttons, b => Assert.True(b.CustomId.Length <= 100));
@@ -52,10 +52,10 @@ public class BuildButtonsTests
         var ctx = new FakeCtx();
         var generator = new BuildGenerator(store, new RandomService(), users);
 
-        await new DpsmCommand(generator, new ImageComposer(store), users, new LocaleService(), store).Execute(ctx, "killer The Nurse");
+        await new DpsmCommand(generator, new ImageComposer(store), users, new LocaleService(), store).Execute(ctx, "killer The Spirit");
 
         var ids = ctx.Components.Single()!.Components.OfType<ActionRowComponent>().SelectMany(r => r.Components).OfType<ButtonComponent>().Select(b => b.CustomId).ToList();
-        Assert.Contains($"ba:{ctx.UserId}:killer_The_Nurse", ids);
+        Assert.Contains($"ba:{ctx.UserId}:killer_The_Spirit", ids);
         Assert.Contains($"bm:{ctx.UserId}:1", ids);
     }
 
@@ -110,21 +110,21 @@ public class CollectionTests
         var u = users.GetSettings(3);
 
         var menu = collection.Menus("killer")[0];
-        Assert.Equal(new[] { "The Nurse", "The Trapper" }, menu);
+        Assert.Equal(new[] { "The Hag", "The Spirit" }, menu);
 
-        var (owned, total) = collection.ApplyMenu(u, "killer", 0, new[] { "The Nurse" });
+        var (owned, total) = collection.ApplyMenu(u, "killer", 0, new[] { "The Spirit" });
 
         Assert.Equal((1, 2), (owned, total));
-        Assert.Contains("The Nurse", u.OwnedSurvivors);
-        Assert.Contains("Stridor", u.OwnedPerks);
-        Assert.Contains("The Trapper", u.MissingSurvivors);
-        Assert.Contains("Agitation", u.MissingPerks);
+        Assert.Contains("The Spirit", u.OwnedSurvivors);
+        Assert.Contains("Rancor", u.OwnedPerks);
+        Assert.Contains("The Hag", u.MissingSurvivors);
+        Assert.Contains("Hex: The Third Seal", u.MissingPerks);
         Assert.DoesNotContain("Deerstalker", u.MissingPerks);   // загальні перки не чіпаємо
 
         // передумав: відмітив обох
-        collection.ApplyMenu(u, "killer", 0, new[] { "The Nurse", "The Trapper" });
-        Assert.Contains("The Trapper", u.OwnedSurvivors);
-        Assert.DoesNotContain("Agitation", u.MissingPerks);
+        collection.ApplyMenu(u, "killer", 0, new[] { "The Spirit", "The Hag" });
+        Assert.Contains("The Hag", u.OwnedSurvivors);
+        Assert.DoesNotContain("Hex: The Third Seal", u.MissingPerks);
     }
 
     [Fact]

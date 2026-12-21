@@ -23,6 +23,8 @@ public class PerkInfoService
     internal PerkInfoService(IConfiguration config, HttpMessageHandler handler)
     {
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
+        // без User-Agent dbd.tricky.lol відповідає 403
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd(CatalogSyncService.UserAgent);
         _apiBase = (config["Catalog:ApiBaseUrl"] ?? "https://dbd.tricky.lol/api").TrimEnd('/');
     }
 

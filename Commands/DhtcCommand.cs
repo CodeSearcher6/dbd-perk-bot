@@ -37,7 +37,7 @@ public class DhtcCommand
         var user = _users.GetSettings(ctx.UserId);
 
         // базовий сурв — не можна
-        if (DbDConstants.BaseSurvivors.Contains(name))
+        if (DbDConstants.IsBaseCharacter(name))
         {
             await ctx.ReplyAsync(_loc.T(lang, "Dhtc_constSurv"));
             return;
@@ -56,7 +56,7 @@ public class DhtcCommand
 
         foreach (var perk in perks)
         {
-            if (DbDConstants.BasePerks.Contains(perk)) continue;
+            if (_store.IsAlwaysOwned(perk)) continue;
             user.MissingPerks.Add(perk);
             user.OwnedPerks.Remove(perk);
         }

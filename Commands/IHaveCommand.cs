@@ -37,7 +37,7 @@ public class IHaveCommand
 
         if (survivor != null)
         {
-            if (DbDConstants.BaseSurvivors.Contains(survivor))
+            if (DbDConstants.IsBaseCharacter(survivor))
             {
                 await ctx.ReplyAsync(_loc.T(lang, "CantModifyBaseSurvivor"));
                 return;
@@ -50,7 +50,7 @@ public class IHaveCommand
 
             foreach (var p in perks)
             {
-                if (!DbDConstants.BasePerks.Contains(p))
+                if (!_store.IsAlwaysOwned(p))
                 {
                     user.OwnedPerks.Add(p);
                     user.MissingPerks.Remove(p);
@@ -79,7 +79,7 @@ public class IHaveCommand
             return;
         }
 
-        if (DbDConstants.BasePerks.Contains(perk.perk))
+        if (_store.IsAlwaysOwned(perk.perk))
         {
             await ctx.ReplyAsync(_loc.T(lang, "CantModifyBasePerk"));
             return;

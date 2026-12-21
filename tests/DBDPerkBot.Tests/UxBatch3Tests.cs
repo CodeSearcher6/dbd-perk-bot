@@ -60,7 +60,7 @@ public class SavedBuildsTests
         var (env, store, _) = KillerOwnershipTests.Setup();
         using var __ = env;
         var saved = new SavedBuildsService(env.Db, store);
-        saved.Save(1, new[] { "Stridor", "Agitation", "Deerstalker", "Distressing" });
+        saved.Save(1, new[] { "Rancor", "Hex: The Third Seal", "Deerstalker", "Distressing" });
         Assert.Equal("killer", saved.List(1)[0].Role);
     }
 

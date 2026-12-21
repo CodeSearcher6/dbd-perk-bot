@@ -225,6 +225,10 @@ public class UserSettingsService
                          | Fix(u.OwnedPerks, perkNames)
                          | Fix(u.MissingPerks, perkNames);
 
+            // базові персонажі й перки є в усіх: прибираємо їх зі списків відсутніх
+            changed |= u.MissingSurvivors.RemoveWhere(DbDConstants.IsBaseCharacter) > 0;
+            changed |= u.MissingPerks.RemoveWhere(store.IsAlwaysOwned) > 0;
+
             for (int i = 0; i < u.LastRolledPerks.Count; i++)
             {
                 if (perkNames.TryGetValue(Key(u.LastRolledPerks[i]), out var good) && good != u.LastRolledPerks[i])

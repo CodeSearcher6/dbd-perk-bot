@@ -110,7 +110,7 @@ public class PerkInfoTests
         var embed = Assert.Single(ctx.Embeds);
         Assert.Equal("Kindred", embed.Title);
         Assert.Equal("See **Auras**.", embed.Description);
-        Assert.Contains(embed.Fields, f => f.Value.Contains("❌"));
+        Assert.Contains(embed.Fields, f => f.Value.Contains("✅"));   // загальний перк є в усіх, навіть якщо його помилково позначили
     }
 
     [Fact]
