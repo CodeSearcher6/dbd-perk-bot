@@ -83,7 +83,18 @@
     "NewsTitle": "📰 Actualités Dead by Daylight",
     "NewsFooter": "Annonces officielles des développeurs sur Steam",
     "NewsUnavailable": "Impossible de charger les actualités. Réessayez plus tard.",
-    "HelpNews": "`/news` — dernières actualités, patchs et événements de DBD"
+    "HelpNews": "`/news` — dernières actualités, patchs et événements de DBD",
+    "MetaTitleSurvivor": "🔥 Méta survivants",
+    "MetaTitleKiller": "🔥 Méta tueurs",
+    "MetaDesc": "Atouts les plus utilisés dans {0} builds d'Otzdarva. L'image montre le top 4.",
+    "MetaTopPerks": "Atouts les plus utilisés",
+    "MetaOtzBuilds": "Builds d'Otzdarva",
+    "MetaServer": "🏠 Populaire sur ce serveur (30 jours)",
+    "MetaServerEmpty": "Pas encore de données — jouez plus 🙂",
+    "MetaUnavailable": "Impossible de charger la méta. Réessayez plus tard.",
+    "MetaKillerBuilds": "Builds d'Otzdarva : {0}",
+    "MetaFooter": "Source : builds d'Otzdarva (otz-builds) et stats du serveur",
+    "HelpMeta": "`/meta` — méta communautaire : atouts et builds populaires (`role: Killer`, `killer: ...`)"
   },
   "perks": {}
 }

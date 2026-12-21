@@ -26,6 +26,7 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<CatalogSyncService>();
         services.AddSingleton<IconPackService>();
         services.AddSingleton<UsageMetricsService>();
+        services.AddSingleton<MetaCommand>();
         services.AddSingleton<NewsService>();
         services.AddSingleton<NewsCommand>();
         services.AddSingleton<RandomService>();

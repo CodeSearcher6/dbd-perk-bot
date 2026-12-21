@@ -11,7 +11,7 @@ public interface IBotContext
     string AvatarUrl { get; }
 
     Task ReplyAsync(string? text = null, Embed? embed = null);
-    Task ReplyFileAsync(Stream stream, string fileName, string? text = null);
+    Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null);
     Task ReplyFileAsync(string filePath, string? text = null);
 }
 
@@ -29,8 +29,8 @@ public sealed class MessageBotContext : IBotContext
     public Task ReplyAsync(string? text = null, Embed? embed = null)
         => _msg.Channel.SendMessageAsync(text, embed: embed);
 
-    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null)
-        => _msg.Channel.SendFileAsync(stream, fileName, text);
+    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null)
+        => _msg.Channel.SendFileAsync(stream, fileName, text, embed: embed);
 
     public Task ReplyFileAsync(string filePath, string? text = null)
         => _msg.Channel.SendFileAsync(filePath, text);
@@ -53,8 +53,8 @@ public sealed class InteractionBotContext : IBotContext
     public Task ReplyAsync(string? text = null, Embed? embed = null)
         => _interaction.FollowupAsync(text, embed: embed);
 
-    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null)
-        => _interaction.FollowupWithFileAsync(stream, fileName, text);
+    public Task ReplyFileAsync(Stream stream, string fileName, string? text = null, Embed? embed = null)
+        => _interaction.FollowupWithFileAsync(stream, fileName, text, embed: embed);
 
     public Task ReplyFileAsync(string filePath, string? text = null)
         => _interaction.FollowupWithFileAsync(filePath, text: text);

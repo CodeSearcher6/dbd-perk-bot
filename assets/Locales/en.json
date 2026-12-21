@@ -83,7 +83,18 @@
     "NewsTitle": "📰 Dead by Daylight news",
     "NewsFooter": "Official developer announcements on Steam",
     "NewsUnavailable": "Could not load the news. Try again later.",
-    "HelpNews": "`/news` — latest DBD news, patches and events"
+    "HelpNews": "`/news` — latest DBD news, patches and events",
+    "MetaTitleSurvivor": "🔥 Survivor meta",
+    "MetaTitleKiller": "🔥 Killer meta",
+    "MetaDesc": "Most used perks across {0} Otzdarva builds. The image shows the top 4.",
+    "MetaTopPerks": "Most used perks",
+    "MetaOtzBuilds": "Otzdarva's builds",
+    "MetaServer": "🏠 Popular on this server (30 days)",
+    "MetaServerEmpty": "No data yet — play more 🙂",
+    "MetaUnavailable": "Could not load the meta. Try again later.",
+    "MetaKillerBuilds": "Otzdarva's builds: {0}",
+    "MetaFooter": "Source: Otzdarva's builds (otz-builds) and server stats",
+    "HelpMeta": "`/meta` — community meta: popular perks and builds (`role: Killer`, `killer: ...`)"
   },
   "perks": {}
 }

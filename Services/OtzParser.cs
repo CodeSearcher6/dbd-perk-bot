@@ -118,8 +118,66 @@ public static class OtzParser
         }
     }
 
+    private static List<OtzBuild>? _everything;
+    private static DateTime _everythingExpiresAtUtc = DateTime.MinValue;
+
+    /// <summary>
+    /// Усі білди з сайту за один запит: розділи вижилих (Solo/Teams/Advanced) і кожного вбивці.
+    /// Кеш на 6 годин.
+    /// </summary>
+    public static async Task<List<OtzBuild>> LoadEverythingAsync()
+    {
+        await _cacheLock.WaitAsync();
+        try
+        {
+            if (_everything != null && DateTime.UtcNow < _everythingExpiresAtUtc)
+                return _everything.ToList();
+
+            var html = await http.GetStringAsync("https://mrtipson.github.io/otz-builds/");
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var result = new List<OtzBuild>();
+            var headers = doc.DocumentNode.SelectNodes("//h3[contains(@class,'characterName')]");
+            foreach (var h in headers ?? Enumerable.Empty<HtmlNode>())
+            {
+                var section = HtmlEntity.DeEntitize(h.InnerText).Trim();
+                var container = h.ParentNode.SelectSingleNode(".//div[@class='builds']");
+                foreach (var b in container?.SelectNodes(".//div[@class='build']") ?? Enumerable.Empty<HtmlNode>())
+                {
+                    var build = new OtzBuild
+                    {
+                        Section = section,
+                        BuildName = HtmlEntity.DeEntitize(b.SelectSingleNode(".//div[@class='buildName']")?.InnerText ?? "Build").Trim(),
+                    };
+
+                    foreach (var img in b.SelectNodes(".//div[@class='perks']//img[contains(@class,'perk')]") ?? Enumerable.Empty<HtmlNode>())
+                    {
+                        var name = HtmlEntity.DeEntitize(img.GetAttributeValue("alt", "")).Trim();
+                        if (name.Length > 0) build.Perks.Add(name);
+                        build.Role = img.GetAttributeValue("data-role", build.Role);
+                    }
+
+                    if (build.Perks.Count > 0)
+                        result.Add(build);
+                }
+            }
+
+            _everything = result;
+            _everythingExpiresAtUtc = DateTime.UtcNow.AddHours(6);
+            Console.WriteLine($"[OTZ] Loaded {result.Count} builds from {headers?.Count ?? 0} sections");
+            return result.ToList();
+        }
+        finally
+        {
+            _cacheLock.Release();
+        }
+    }
+
     public class OtzBuild
     {
+        /// <summary>survivor | killer (з атрибута data-role).</summary>
+        public string Role { get; set; } = "survivor";
         public string Section { get; set; }
         public string BuildName { get; set; }
 

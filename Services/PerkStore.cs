@@ -39,6 +39,48 @@ public class PerkStore
         .Select(p => p.name)
         .Distinct(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Знаходить перк у каталозі за назвою з іншого джерела ("Déjà Vu", "Barbecue &amp; Chilli"):
+    /// без діакритики й розділових знаків, з допуском у 2 символи.
+    /// </summary>
+    public PerkMeta? FindPerk(string name)
+    {
+        var all = SurvivorPerks.Concat(KillerPerks).ToList();
+        var key = LooseKey(name);
+
+        var exact = all.FirstOrDefault(p => LooseKey(p.perk) == key);
+        if (exact != null || key.Length < 6)
+            return exact;
+
+        return all
+            .Select(p => (p, d: Levenshtein(LooseKey(p.perk), key)))
+            .Where(x => x.d <= 2)
+            .OrderBy(x => x.d)
+            .Select(x => x.p)
+            .FirstOrDefault();
+    }
+
+    private static string LooseKey(string s)
+    {
+        var decomposed = s.Normalize(System.Text.NormalizationForm.FormD);
+        var chars = decomposed
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToLowerInvariant);
+        return new string(chars.ToArray()).Replace("and", "");
+    }
+
+    private static int Levenshtein(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= a.Length; i++)
+            for (int j = 1; j <= b.Length; j++)
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+        return d[a.Length, b.Length];
+    }
+
     /// <summary>Папка, куди sync завантажує нові іконки.</summary>
     public string DownloadedIconsDir { get; }
 

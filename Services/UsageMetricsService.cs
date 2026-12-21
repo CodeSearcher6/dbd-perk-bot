@@ -112,6 +112,33 @@ public class UsageMetricsService
         return stats;
     }
 
+    /// <summary>
+    /// Найчастіші значення опції (напр. survivor=...) у команді за період.
+    /// </summary>
+    public List<(string Value, int Count)> TopOptionValues(string command, string option, int days, int limit = 5)
+    {
+        var since = DateTime.UtcNow.AddDays(-days).ToString("O", CultureInfo.InvariantCulture);
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        using var conn = _db.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT detail FROM command_usage WHERE ts >= $since AND command = $c AND detail IS NOT NULL;";
+        cmd.Parameters.AddWithValue("$since", since);
+        cmd.Parameters.AddWithValue("$c", command);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            foreach (var part in r.GetString(0).Split(", "))
+            {
+                var kv = part.Split('=', 2);
+                if (kv.Length == 2 && kv[0] == option && kv[1].Length > 0)
+                    counts[kv[1]] = counts.GetValueOrDefault(kv[1]) + 1;
+            }
+        }
+
+        return counts.OrderByDescending(x => x.Value).Take(limit).Select(x => (x.Key, x.Value)).ToList();
+    }
+
     private static void Fill(Microsoft.Data.Sqlite.SqliteConnection conn, string sql, string since,
         Action<Microsoft.Data.Sqlite.SqliteDataReader> row)
     {

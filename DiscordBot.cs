@@ -43,7 +43,8 @@ public class DiscordBot
         ResetPerksCommand resetPerks,
         StupidUsersCommand stupidUsers,
         IAmNewbieCommand iAmNewbie,
-        CharacterPerksCommand characterPerks)
+        CharacterPerksCommand characterPerks,
+        MetaCommand meta)
     {
         _config = config;
         _services = services;
@@ -80,6 +81,7 @@ public class DiscordBot
             ["resetperks"] = resetPerks.Execute,
             ["iamnewbie"] = iAmNewbie.Execute,
             ["charperks"] = characterPerks.Execute,
+            ["meta"] = meta.Execute,
             ["news"] = newsCommand.Execute,
             ["scp"] = characterPerks.Execute,
             ["sex_with_albina"] = stupidUsers.Execute,

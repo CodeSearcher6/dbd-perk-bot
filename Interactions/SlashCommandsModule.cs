@@ -20,14 +20,17 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly ResetPerksCommand _resetPerks;
     private readonly IAmNewbieCommand _newbie;
     private readonly CharacterPerksCommand _charPerks;
+    private readonly MetaCommand _meta;
     private readonly NewsCommand _news;
 
     public SlashCommandsModule(
         DpsmCommand dpsm, ModeCommand mode, LangCommand lang, ProfileCommand profile,
         HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
-        IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news)
+        IAmNewbieCommand newbie, CharacterPerksCommand charPerks, NewsCommand news,
+        MetaCommand meta)
     {
+        _meta = meta;
         _news = news;
         _dpsm = dpsm;
         _mode = mode;
@@ -106,6 +109,12 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     [SlashCommand("news", "Latest Dead by Daylight news and patch notes")]
     public Task News([Summary("count", "How many news (1-10)"), MinValue(1), MaxValue(10)] int count = 5)
         => Run(c => _news.Execute(c, count.ToString()));
+
+    [SlashCommand("meta", "Community meta: most used perks in popular builds, and what's popular here")]
+    public Task Meta(
+        [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor",
+        [Summary("killer", "Show builds for this killer"), Autocomplete(typeof(KillerAutocomplete))] string killer = "")
+        => Run(c => _meta.Execute(c, role == "killer" || killer.Length > 0 ? $"killer {killer}".Trim() : "survivor"));
 
     [SlashCommand("help", "Show help")]
     public Task Help() => Run(c => _help.Execute(c, ""));
