@@ -35,6 +35,9 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<CollectionService>();
         services.AddSingleton<PerkInfoService>();
         services.AddSingleton<PerkCommand>();
+        services.AddSingleton<CooldownService>();
+        services.AddSingleton<SavedBuildsService>();
+        services.AddSingleton<MyBuildsCommand>();
         services.AddSingleton<GuideService>();
         services.AddSingleton<GuideCommand>();
         services.AddSingleton<RandomService>();

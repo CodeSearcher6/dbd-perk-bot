@@ -8,13 +8,17 @@ public static class BuildButtons
 {
     public const string AgainPrefix = "ba";
     public const string MissingPrefix = "bm";
+    public const string SavePrefix = "bs";
 
     /// <param name="buildArgs">аргументи для DpsmCommand (порожньо, або "killer The Nurse"); null — без кнопки "Ще раз".</param>
-    public static MessageComponent Create(ulong ownerId, string? buildArgs, int perkCount, string lang, LocaleService loc)
+    /// <param name="save">показати кнопку "💾 Зберегти".</param>
+    public static MessageComponent Create(ulong ownerId, string? buildArgs, int perkCount, string lang, LocaleService loc, bool save = true)
     {
         var builder = new ComponentBuilder();
         if (buildArgs != null)
             builder.WithButton(loc.T(lang, "BtnAgain"), $"{AgainPrefix}:{ownerId}:{EncodeArgs(buildArgs)}", ButtonStyle.Primary, row: 0);
+        if (save)
+            builder.WithButton(loc.T(lang, "BtnSave"), $"{SavePrefix}:{ownerId}", ButtonStyle.Success, row: 1);
 
         for (int i = 1; i <= perkCount; i++)
             builder.WithButton(loc.T(lang, "BtnMissing", i), $"{MissingPrefix}:{ownerId}:{i}", ButtonStyle.Secondary, row: 0);

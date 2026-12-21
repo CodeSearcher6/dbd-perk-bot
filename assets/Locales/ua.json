@@ -164,7 +164,19 @@
     "PerkStatusUnknown": "❔ не позначено",
     "PerkRoles": "Для чого",
     "PerkOtz": "Отздарва",
-    "HelpPerk": "`/perk` — іконка й опис перка, чий він і наскільки популярний"
+    "HelpPerk": "`/perk` — іконка й опис перка, чий він і наскільки популярний",
+    "BtnSave": "💾 Зберегти",
+    "SaveSaved": "💾 Збережено! Дивись `/mybuilds`.",
+    "SaveAlreadySaved": "Цей білд уже збережений 🙂",
+    "SaveLimitReached": "Можна зберегти до {0} білдів. Видали зайві через `/mybuilds action:Delete`.",
+    "SaveEmpty": "Немає білда для збереження. Спершу `/build`.",
+    "MyBuildsTitle": "💾 Твої білди ({0}/{1})",
+    "MyBuildsEmpty": "Поки порожньо. Натисни 💾 під будь-яким білдом.",
+    "MyBuildsFooter": "Показати: /mybuilds action:Show number:N · Видалити: action:Delete",
+    "MyBuildsDeleted": "🗑️ Білд #{0} видалено.",
+    "MyBuildsNotFound": "Немає білда з номером {0}. Подивись список: `/mybuilds`.",
+    "Cooldown": "⏳ Не так швидко! Спробуй через {0} с.",
+    "HelpMyBuilds": "`/mybuilds` — збережені білди (кнопка 💾 під білдом)"
   },
   "perks": {}
 }

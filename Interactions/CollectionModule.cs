@@ -63,9 +63,12 @@ public class BuildButtonsModule : InteractionModuleBase<SocketInteractionContext
     private readonly DhtpCommand _dhtp;
     private readonly UserSettingsService _users;
     private readonly LocaleService _loc;
+    private readonly SavedBuildsService _saved;
 
-    public BuildButtonsModule(DpsmCommand dpsm, DhtpCommand dhtp, UserSettingsService users, LocaleService loc)
+    public BuildButtonsModule(DpsmCommand dpsm, DhtpCommand dhtp, UserSettingsService users, LocaleService loc,
+        SavedBuildsService saved)
     {
+        _saved = saved;
         _dpsm = dpsm;
         _dhtp = dhtp;
         _users = users;
@@ -73,11 +76,27 @@ public class BuildButtonsModule : InteractionModuleBase<SocketInteractionContext
     }
 
     // "Ще раз" може натиснути будь-хто — отримає власний новий білд з тими ж параметрами
+    [Cooldown]
     [ComponentInteraction("ba:*:*")]
     public async Task Again(string owner, string args)
     {
         await DeferAsync();
         await _dpsm.Execute(new InteractionBotContext(Context.Interaction), BuildButtons.DecodeArgs(args));
+    }
+
+    // "💾 Зберегти" — лише автор: зберігає його останній білд (той, під яким кнопка)
+    [ComponentInteraction("bs:*")]
+    public async Task Save(string owner)
+    {
+        var lang = _users.GetLang(Context.User.Id);
+        if (Context.User.Id.ToString() != owner)
+        {
+            await RespondAsync(_loc.T(lang, "NotYourBuild"), ephemeral: true);
+            return;
+        }
+
+        var result = _saved.Save(Context.User.Id, _users.GetSettings(Context.User.Id).LastRolledPerks);
+        await RespondAsync(_loc.T(lang, "Save" + result, SavedBuildsService.MaxPerUser), ephemeral: true);
     }
 
     // "Не маю N" — лише автор білда: номер стосується саме його останнього білда

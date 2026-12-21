@@ -208,7 +208,28 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 8) { ... PRAGMA user_version = 8; }
+        if (version < 8)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Збережені білди (кнопка 💾 і /mybuilds)
+                CREATE TABLE IF NOT EXISTS saved_builds (
+                    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id  INTEGER NOT NULL,
+                    role     TEXT NOT NULL,
+                    perks    TEXT NOT NULL,        -- JSON-масив назв перків
+                    saved_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_saved_user ON saved_builds(user_id);
+
+                PRAGMA user_version = 8;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 9) { ... PRAGMA user_version = 9; }
     }
 
     public string? GetState(string key)

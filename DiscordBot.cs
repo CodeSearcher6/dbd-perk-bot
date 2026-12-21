@@ -26,6 +26,7 @@ public class DiscordBot
     private readonly ImageComposer _image;
     private readonly LocaleService _loc;
     private readonly BotDatabase _db;
+    private readonly CooldownService _cooldown;
     private int _packWatchStarted;
     private int _autoSyncStarted;
 
@@ -61,8 +62,11 @@ public class DiscordBot
         PerkStore store,
         ImageComposer image,
         LocaleService loc,
-        BotDatabase db)
+        BotDatabase db,
+        CooldownService cooldown,
+        MyBuildsCommand myBuilds)
     {
+        _cooldown = cooldown;
         _db = db;
         _challengeCommand = challenge;
         _challenges = challenges;
@@ -108,6 +112,7 @@ public class DiscordBot
             ["challenge"] = challenge.Execute,
             ["best"] = best.Execute,
             ["perk"] = perk.Execute,
+            ["mybuilds"] = myBuilds.Execute,
             ["guide"] = guide.Execute,
             ["news"] = newsCommand.Execute,
             ["scp"] = characterPerks.Execute,
@@ -385,6 +390,20 @@ public class DiscordBot
         if (result.Error == InteractionCommandError.UnknownCommand)
             return;
 
+        // кулдаун: показуємо користувачу текст з атрибута, а не "щось пішло не так"
+        if (result.Error == InteractionCommandError.UnmetPrecondition)
+        {
+            try
+            {
+                if (ctx.Interaction.HasResponded)
+                    await ctx.Interaction.FollowupAsync(result.ErrorReason, ephemeral: true);
+                else
+                    await ctx.Interaction.RespondAsync(result.ErrorReason, ephemeral: true);
+            }
+            catch { }
+            return;
+        }
+
         try
         {
             if (ctx.Interaction.HasResponded)
@@ -433,8 +452,17 @@ public class DiscordBot
         return Task.CompletedTask;
     }
 
+    private static readonly HashSet<string> HeavyTextCommands = new(StringComparer.OrdinalIgnoreCase)
+        { "dpsm", "best", "meta", "challenge", "perk", "charperks", "scp", "mybuilds" };
+
     private async Task RunTextCommandAsync(SocketMessage msg, string command, string args, Func<IBotContext, string, Task> handler)
     {
+        if (HeavyTextCommands.Contains(command) && !_cooldown.TryUse(msg.Author.Id, out var wait))
+        {
+            await msg.Channel.SendMessageAsync(_loc.T(_users.GetLang(msg.Author.Id), "Cooldown", Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds))));
+            return;
+        }
+
         bool ok = true;
         try
         {

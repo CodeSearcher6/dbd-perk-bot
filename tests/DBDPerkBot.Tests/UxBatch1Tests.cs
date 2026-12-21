@@ -29,9 +29,10 @@ public class BuildButtonsTests
         var c = BuildButtons.Create(123456789012345678, "killer The Nurse", 4, "ua", new LocaleService());
         var buttons = c.Components.OfType<ActionRowComponent>().SelectMany(r => r.Components).OfType<ButtonComponent>().ToList();
 
-        Assert.Equal(5, buttons.Count);
+        Assert.Equal(6, buttons.Count);
         Assert.Equal("ba:123456789012345678:killer_The_Nurse", buttons[0].CustomId);
         Assert.Equal("bm:123456789012345678:4", buttons[4].CustomId);
+        Assert.Equal("bs:123456789012345678", buttons[5].CustomId);   // окремим рядком
         Assert.All(buttons, b => Assert.True(b.CustomId.Length <= 100));
         Assert.Equal("🔄 Ще раз", buttons[0].Label);
     }
@@ -40,7 +41,7 @@ public class BuildButtonsTests
     public void BestHasOnlyMissingButtons()
     {
         var c = BuildButtons.Create(1, null, 4, "en", new LocaleService());
-        Assert.All(c.Components.OfType<ActionRowComponent>().SelectMany(r => r.Components).OfType<ButtonComponent>(), b => Assert.StartsWith("bm:", b.CustomId));
+        Assert.All(c.Components.OfType<ActionRowComponent>().SelectMany(r => r.Components).OfType<ButtonComponent>(), b => Assert.Matches("^(bm|bs):", b.CustomId));
     }
 
     [Fact]
@@ -67,6 +68,7 @@ public class BuildButtonsTests
             .AddSingleton<PerkStore>().AddSingleton<UserSettingsService>().AddSingleton<LocaleService>()
             .AddSingleton<CollectionService>().AddSingleton<RandomService>().AddSingleton<BuildGenerator>()
             .AddSingleton<ImageComposer>().AddSingleton<DpsmCommand>().AddSingleton<DhtpCommand>()
+            .AddSingleton<SavedBuildsService>().AddSingleton<CooldownService>()
             .BuildServiceProvider();
         using var client = new DiscordSocketClient();
         var interactions = new InteractionService(client.Rest);
@@ -76,6 +78,7 @@ public class BuildButtonsTests
         var names = interactions.ComponentCommands.Select(c => c.Name).ToList();
         Assert.Contains("ba:*:*", names);
         Assert.Contains("bm:*:*", names);
+        Assert.Contains("bs:*", names);
         Assert.Contains("col:*:*", names);
         Assert.Contains("collection", interactions.SlashCommands.Select(c => c.Name));
     }

@@ -164,7 +164,19 @@
     "PerkStatusUnknown": "❔ non indiqué",
     "PerkRoles": "Utile pour",
     "PerkOtz": "Otzdarva",
-    "HelpPerk": "`/perk` — icône et description d'un atout, à qui il appartient et sa popularité"
+    "HelpPerk": "`/perk` — icône et description d'un atout, à qui il appartient et sa popularité",
+    "BtnSave": "💾 Sauver",
+    "SaveSaved": "💾 Enregistré ! Voir `/mybuilds`.",
+    "SaveAlreadySaved": "Ce build est déjà enregistré 🙂",
+    "SaveLimitReached": "Tu peux enregistrer jusqu'à {0} builds. Supprimes-en avec `/mybuilds action:Delete`.",
+    "SaveEmpty": "Aucun build à enregistrer. Essaie d'abord `/build`.",
+    "MyBuildsTitle": "💾 Tes builds ({0}/{1})",
+    "MyBuildsEmpty": "Rien pour l'instant. Appuie sur 💾 sous un build.",
+    "MyBuildsFooter": "Afficher : /mybuilds action:Show number:N · Supprimer : action:Delete",
+    "MyBuildsDeleted": "🗑️ Build #{0} supprimé.",
+    "MyBuildsNotFound": "Aucun build numéro {0}. Voir la liste : `/mybuilds`.",
+    "Cooldown": "⏳ Doucement ! Réessaie dans {0} s.",
+    "HelpMyBuilds": "`/mybuilds` — builds enregistrés (bouton 💾 sous un build)"
   },
   "perks": {}
 }

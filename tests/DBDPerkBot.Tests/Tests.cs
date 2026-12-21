@@ -160,7 +160,7 @@ public class DatabaseTests
         using var conn = env.Db.Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "PRAGMA user_version;";
-        Assert.Equal(7L, (long)cmd.ExecuteScalar()!);
+        Assert.Equal(8L, (long)cmd.ExecuteScalar()!);
     }
 
     [Fact]

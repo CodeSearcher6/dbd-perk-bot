@@ -164,7 +164,19 @@
     "PerkStatusUnknown": "❔ not marked",
     "PerkRoles": "Good for",
     "PerkOtz": "Otzdarva",
-    "HelpPerk": "`/perk` — perk icon and description, whose it is and how popular"
+    "HelpPerk": "`/perk` — perk icon and description, whose it is and how popular",
+    "BtnSave": "💾 Save",
+    "SaveSaved": "💾 Saved! See `/mybuilds`.",
+    "SaveAlreadySaved": "This build is already saved 🙂",
+    "SaveLimitReached": "You can save up to {0} builds. Delete some with `/mybuilds action:Delete`.",
+    "SaveEmpty": "No build to save yet. Try `/build` first.",
+    "MyBuildsTitle": "💾 Your builds ({0}/{1})",
+    "MyBuildsEmpty": "Nothing here yet. Press 💾 under any build.",
+    "MyBuildsFooter": "Show: /mybuilds action:Show number:N · Delete: action:Delete",
+    "MyBuildsDeleted": "🗑️ Build #{0} deleted.",
+    "MyBuildsNotFound": "No build number {0}. See the list: `/mybuilds`.",
+    "Cooldown": "⏳ Slow down! Try again in {0}s.",
+    "HelpMyBuilds": "`/mybuilds` — saved builds (💾 button under a build)"
   },
   "perks": {}
 }

@@ -24,6 +24,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly ChallengeCommand _challenge;
     private readonly BestBuildCommand _best;
     private readonly PerkCommand _perk;
+    private readonly MyBuildsCommand _myBuilds;
 
     public SlashCommandsModule(
         DpsmCommand dpsm, ModeCommand mode, LangCommand lang, ProfileCommand profile,
@@ -31,8 +32,9 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
         IAmNewbieCommand newbie, CharacterPerksCommand charPerks,
         MetaCommand meta, ChallengeCommand challenge, BestBuildCommand best,
-        PerkCommand perk)
+        PerkCommand perk, MyBuildsCommand myBuilds)
     {
+        _myBuilds = myBuilds;
         _perk = perk;
         _best = best;
         _meta = meta;
@@ -64,6 +66,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         await command(new InteractionBotContext(Context.Interaction, ephemeral: true));
     }
 
+    [Cooldown]
     [SlashCommand("build", "Generate a survivor or killer build")]
     public Task Build(
         [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor",
@@ -71,10 +74,12 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         string killer = "")
         => Run(c => _dpsm.Execute(c, role == "killer" ? $"killer {killer}".Trim() : ""));
 
+    [Cooldown]
     [SlashCommand("best", "Best build from the perks you own, with why it works")]
     public Task Best([Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
         => Run(c => _best.Execute(c, role));
 
+    [Cooldown]
     [SlashCommand("perk", "Perk info: icon, description, owner and how popular it is")]
     public Task Perk([Summary("name"), Autocomplete(typeof(PerkAutocomplete))] string name)
         => Run(c => _perk.Execute(c, name));
@@ -115,6 +120,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         [Summary("character", "Survivor or killer"), Autocomplete(typeof(CharacterAutocomplete))] string survivor)
         => RunPrivate(c => _dhtc.Execute(c, survivor));
 
+    [Cooldown]
     [SlashCommand("survivor-perks", "Show a survivor's or killer's perks")]
     public Task SurvivorPerks(
         [Summary("character", "Survivor or killer"), Autocomplete(typeof(CharacterAutocomplete))] string survivor)
@@ -126,17 +132,27 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     [SlashCommand("resetperks", "Reset your perk lists")]
     public Task ResetPerks() => RunPrivate(c => _resetPerks.Execute(c, ""));
 
+    [Cooldown]
     [SlashCommand("meta", "Community meta: most used perks in popular builds, and what's popular here")]
     public Task Meta(
         [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor",
         [Summary("killer", "Show builds for this killer"), Autocomplete(typeof(KillerAutocomplete))] string killer = "")
         => Run(c => _meta.Execute(c, role == "killer" || killer.Length > 0 ? $"killer {killer}".Trim() : "survivor"));
 
+    [Cooldown]
     [SlashCommand("challenge", "Build of the week: play a match with it and mark it done")]
     public Task Challenge(
         [Summary("action"), Choice("Show the build", "show"), Choice("I played it!", "done"), Choice("Leaderboard", "top")] string action = "show",
         [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor")
         => Run(c => _challenge.Execute(c, $"{action} {role}"));
+
+    [SlashCommand("mybuilds", "Your saved builds: list, show or delete")]
+    public Task MyBuilds(
+        [Summary("action"), Choice("List", "list"), Choice("Show", "show"), Choice("Delete", "delete")] string action = "list",
+        [Summary("number", "Build number from the list"), MinValue(1)] int number = 0)
+        => action == "show"
+            ? Run(c => _myBuilds.Execute(c, $"show {number}"))   // картинку бачать усі
+            : RunPrivate(c => _myBuilds.Execute(c, $"{action} {number}"));
 
     [SlashCommand("help", "Show help")]
     public Task Help() => RunPrivate(c => _help.Execute(c, ""));
