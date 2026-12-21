@@ -12,6 +12,9 @@ public class BotConfig
     /// <summary>Якщо задано, слеш-команди реєструються лише на цьому сервері (одразу).</summary>
     public ulong GuildId { get; }
 
+    /// <summary>Як часто автоматично перевіряти нових персонажів (години, 0 = вимкнено).</summary>
+    public double AutoSyncHours { get; }
+
     public BotConfig(IConfiguration config)
     {
         // Токен не зберігається в репозиторії. Джерела (пріоритет зверху вниз):
@@ -25,6 +28,8 @@ public class BotConfig
         Mode = config["Bot:Mode"] ?? "random";
         LogChannelId = ParseId(config["Discord:LogChannelId"]);
         GuildId = ParseId(config["Discord:GuildId"]);
+        AutoSyncHours = double.TryParse(config["Catalog:AutoSyncHours"], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var h) ? h : 24;
     }
 
     private static string? FirstNonEmpty(params string?[] values)

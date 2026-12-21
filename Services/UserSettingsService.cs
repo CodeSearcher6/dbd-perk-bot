@@ -165,6 +165,69 @@ public class UserSettingsService
         Console.WriteLine($"[DB] Loaded {_data.Count} users");
     }
 
+    // ---------- Узгодження імен з каталогом ----------
+
+    /// <summary>
+    /// Замінює в списках користувачів старі написання імен (напр. "Ashley_J._Williams")
+    /// на ті, що зараз у каталозі. Порівнює лише літери й цифри.
+    /// </summary>
+    public async Task CanonicalizeNamesAsync(PerkStore store, IReadOnlyDictionary<string, string>? renamedSurvivors = null)
+    {
+        static string Key(string s) => CatalogSyncService.Key(s);
+
+        var survivorNames = store.SurvivorNames
+            .GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
+
+        // Персонажі, яких перейменували в каталозі (напр. "... — The Troupe" -> нове ім'я з API)
+        if (renamedSurvivors != null)
+            foreach (var (oldName, newName) in renamedSurvivors)
+                survivorNames.TryAdd(Key(oldName), newName);
+        var perkNames = store.SurvivorPerks.Select(p => p.perk)
+            .GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
+
+        static bool Fix(HashSet<string> set, Dictionary<string, string> canonical)
+        {
+            bool changed = false;
+            foreach (var item in set.ToList())
+            {
+                if (canonical.TryGetValue(Key(item), out var good) && good != item)
+                {
+                    set.Remove(item);
+                    set.Add(good);
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        int fixedUsers = 0;
+        foreach (var (id, u) in _data)
+        {
+            bool changed = Fix(u.OwnedSurvivors, survivorNames)
+                         | Fix(u.MissingSurvivors, survivorNames)
+                         | Fix(u.OwnedPerks, perkNames)
+                         | Fix(u.MissingPerks, perkNames);
+
+            for (int i = 0; i < u.LastRolledPerks.Count; i++)
+            {
+                if (perkNames.TryGetValue(Key(u.LastRolledPerks[i]), out var good) && good != u.LastRolledPerks[i])
+                {
+                    u.LastRolledPerks[i] = good;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                await SaveAsync(id);
+                fixedUsers++;
+            }
+        }
+
+        if (fixedUsers > 0)
+            Console.WriteLine($"[DB] Updated names for {fixedUsers} users to match the catalog");
+    }
+
     // ---------- Одноразова міграція зі старого user_settings.json ----------
 
     private void ImportLegacyJsonIfNeeded()

@@ -1,51 +1,156 @@
 using System.Text.Json;
 using DBDPerkBot.Models;
+using Microsoft.Data.Sqlite;
 
 namespace DBDPerkBot.Services;
 
+/// <summary>
+/// Каталог персонажів і перків. Живе в базі (catalog_*), оновлюється командою sync.
+/// При першому запуску заповнюється з assets/perks_meta.json.
+/// Іконки шукаються в assets/Perks і в папці завантажених іконок (Paths:Icons).
+/// </summary>
 public class PerkStore
 {
-    public List<PerkMeta> SurvivorPerks { get; private set; } = new();
-    private readonly string _assetsPerksPath;
-    private readonly Dictionary<string, string> _iconIndex = new(StringComparer.OrdinalIgnoreCase);
+    private readonly BotDatabase _db;
+    private readonly string[] _iconDirs;
+    private volatile Snapshot _snap = new(new(), new(), new(StringComparer.OrdinalIgnoreCase));
 
-    public PerkStore()
+    private sealed record Snapshot(
+        List<PerkMeta> Survivor,
+        List<PerkMeta> Killer,
+        Dictionary<string, string> Icons);
+
+    /// <summary>Перки вижилих (включно із загальними).</summary>
+    public List<PerkMeta> SurvivorPerks => _snap.Survivor;
+
+    /// <summary>Перки вбивць (включно із загальними).</summary>
+    public List<PerkMeta> KillerPerks => _snap.Killer;
+
+    /// <summary>Імена вижилих без псевдо-персонажа "General".</summary>
+    public IEnumerable<string> SurvivorNames => SurvivorPerks
+        .Where(p => !p.IsGeneral)
+        .Select(p => p.name)
+        .Distinct(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Папка, куди sync завантажує нові іконки.</summary>
+    public string DownloadedIconsDir => _iconDirs[1];
+
+    public PerkStore(BotDatabase db, IConfiguration config)
     {
-        // JSON
+        _db = db;
+
+        var downloaded = config["Paths:Icons"];
+        if (string.IsNullOrWhiteSpace(downloaded))
+            downloaded = Path.Combine("data", "icons");
+        if (!Path.IsPathRooted(downloaded))
+            downloaded = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, downloaded));
+        Directory.CreateDirectory(downloaded);
+
+        _iconDirs = new[] { Path.Combine(AppContext.BaseDirectory, "assets", "Perks"), downloaded };
+
+        SeedFromJsonIfEmpty();
+        Reload();
+    }
+
+    /// <summary>Перечитує каталог з бази та переіндексовує іконки.</summary>
+    public void Reload()
+    {
+        var survivor = new List<PerkMeta>();
+        var killer = new List<PerkMeta>();
+
+        using (var conn = _db.Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT perk, role, character, image FROM catalog_perks ORDER BY character, perk;";
+            using var r = cmd.ExecuteReader();
+            int id = 0;
+            while (r.Read())
+            {
+                var meta = new PerkMeta
+                {
+                    id = ++id,
+                    perk = r.GetString(0),
+                    role = r.GetString(1),
+                    name = r.GetString(2),
+                    image = r.GetString(3),
+                };
+                (meta.role == "killer" ? killer : survivor).Add(meta);
+            }
+        }
+
+        var icons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in _iconDirs.Where(Directory.Exists))
+        {
+            foreach (var file in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories))
+                icons.TryAdd(Normalize(Path.GetFileName(file)), file);
+        }
+
+        _snap = new Snapshot(survivor, killer, icons);
+        Console.WriteLine($"[CATALOG] {survivor.Count} survivor perks, {killer.Count} killer perks, {icons.Count} icons");
+    }
+
+    private void SeedFromJsonIfEmpty()
+    {
+        using var conn = _db.Open();
+        using (var check = conn.CreateCommand())
+        {
+            check.CommandText = "SELECT COUNT(*) FROM catalog_perks;";
+            if ((long)(check.ExecuteScalar() ?? 0L) > 0)
+                return;
+        }
+
         var jsonPath = Path.Combine(AppContext.BaseDirectory, "assets", "perks_meta.json");
-        var json = File.ReadAllText(jsonPath);
-        SurvivorPerks = JsonSerializer.Deserialize<List<PerkMeta>>(json) ?? new();
-
-        // База іконок
-        _assetsPerksPath = Path.Combine(AppContext.BaseDirectory, "assets", "Perks");
-        if (!Directory.Exists(_assetsPerksPath))
-        {
-            Console.WriteLine($"[ERROR] Assets folder not found: {_assetsPerksPath}");
+        if (!File.Exists(jsonPath))
             return;
-        }
 
-        // Індекс усіх файлів (включно з підпапками)
-        foreach (var file in Directory.GetFiles(_assetsPerksPath, "*.*", SearchOption.AllDirectories))
+        var list = JsonSerializer.Deserialize<List<PerkMeta>>(File.ReadAllText(jsonPath)) ?? new();
+        using var tx = conn.BeginTransaction();
+        foreach (var p in list)
         {
-            var key = Normalize(Path.GetFileName(file));
-            if (!_iconIndex.ContainsKey(key))
-                _iconIndex[key] = file;
+            var character = p.IsGeneral ? PerkMeta.GeneralCharacter : p.name.Replace('_', ' ').Trim();
+            UpsertPerk(conn, tx, p.perk, p.role, character, p.image);
+            if (!p.IsGeneral)
+                UpsertCharacter(conn, tx, character, p.role, null);
         }
-        Console.WriteLine($"[INFO] PerkStore indexed {_iconIndex.Count} icons.");
+        tx.Commit();
+        Console.WriteLine($"[CATALOG] Seeded {list.Count} perks from perks_meta.json");
+    }
+
+    internal static void UpsertPerk(SqliteConnection conn, SqliteTransaction tx, string perk, string role, string character, string image)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = @"
+            INSERT INTO catalog_perks (perk, role, character, image) VALUES ($p, $r, $c, $i)
+            ON CONFLICT(perk) DO UPDATE SET role = $r, character = $c, image = $i;";
+        cmd.Parameters.AddWithValue("$p", perk);
+        cmd.Parameters.AddWithValue("$r", role);
+        cmd.Parameters.AddWithValue("$c", character);
+        cmd.Parameters.AddWithValue("$i", image);
+        cmd.ExecuteNonQuery();
+    }
+
+    internal static void UpsertCharacter(SqliteConnection conn, SqliteTransaction tx, string name, string role, string? apiId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = @"
+            INSERT INTO catalog_characters (name, role, api_id) VALUES ($n, $r, $a)
+            ON CONFLICT(name) DO UPDATE SET role = $r, api_id = COALESCE($a, api_id);";
+        cmd.Parameters.AddWithValue("$n", name);
+        cmd.Parameters.AddWithValue("$r", role);
+        cmd.Parameters.AddWithValue("$a", (object?)apiId ?? DBNull.Value);
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>Повертає повний шлях до іконки, ігноруючи регістр/префікси/дефіси тощо.</summary>
-    public string? ResolveIcon(string iconFromJson)
+    public string? ResolveIcon(string iconFromCatalog)
     {
-        var key = Normalize(iconFromJson);
-        if (_iconIndex.TryGetValue(key, out var path))
+        var icons = _snap.Icons;
+        if (icons.TryGetValue(Normalize(iconFromCatalog), out var path))
             return path;
-
-        // Трапляються дивні символи/акценти
-        key = Normalize(RemoveAccents(iconFromJson));
-        if (_iconIndex.TryGetValue(key, out path))
+        if (icons.TryGetValue(Normalize(RemoveAccents(iconFromCatalog)), out path))
             return path;
-
         return null;
     }
 
@@ -53,29 +158,17 @@ public class PerkStore
     {
         s = s.Trim().ToLowerInvariant();
 
-        // прибрати відомі префікси та шум
-        s = s
-            .Replace("iconperks", "")
-            .Replace("iconsperks", "")
-            .Replace("iconperk", "")
-            .Replace("iconsperk", "")
-            .Replace("t_ui_iconperks", "")
-            .Replace("t_iconperks", "")
-            .Replace("t_ui_iconsperks", "")
-            .Replace("t_iconsperks", "")
-            .Replace(".png", "")
-            .Replace(".jpg", "")
-            .Replace(".jpeg", "")
-            .Replace("-", "")
-            .Replace("_", "")
-            .Replace(" ", "");
+        // прибрати відомі префікси та шум (довші префікси першими)
+        foreach (var prefix in new[] { "t_ui_iconsperks", "t_ui_iconperks", "t_iconsperks", "t_iconperks",
+                                       "iconsperks", "iconperks", "iconsperk", "iconperk" })
+            s = s.Replace(prefix, "");
 
-        return s;
+        s = s.Replace(".png", "").Replace(".jpg", "").Replace(".jpeg", "");
+        return new string(s.Where(char.IsLetterOrDigit).ToArray());
     }
 
     public static string RemoveAccents(string s)
     {
-        // дуже проста заміна, без важкої нормалізації
         return s
             .Replace("é", "e").Replace("É", "E")
             .Replace("á", "a").Replace("Á", "A")

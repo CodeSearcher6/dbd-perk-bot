@@ -26,12 +26,8 @@ public class ProfileCommand
             _ => "English"
         };
 
-        // Усі персонажі та перки з бази (без "Base Survivor Perk" — це загальні перки)
-        var allSurvivors = _store.SurvivorPerks
-            .Select(p => p.name)
-            .Where(n => !string.IsNullOrWhiteSpace(n) && !n.Contains("Base Survivor", StringComparison.OrdinalIgnoreCase))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        // Усі персонажі (без псевдо-персонажа "General") та всі перки вижилих
+        var allSurvivors = _store.SurvivorNames.ToList();
         var allPerks = _store.SurvivorPerks
             .Select(p => p.perk)
             .Where(p => !string.IsNullOrWhiteSpace(p))

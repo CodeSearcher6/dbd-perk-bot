@@ -1,6 +1,7 @@
 using System.Reflection;
 using Discord.Interactions;
 using DBDPerkBot.Commands;
+using DBDPerkBot.Interactions;
 
 namespace DBDPerkBot;
 
@@ -11,10 +12,13 @@ public class DiscordBot
     private readonly IServiceProvider _services;
     private readonly BotConfig _config;
     private readonly Dictionary<string, Func<IBotContext, string, Task>> _textCommands;
+    private readonly CatalogSyncService _catalogSync;
+    private int _autoSyncStarted;
 
     public DiscordBot(
         BotConfig config,
         IServiceProvider services,
+        CatalogSyncService catalogSync,
         DpsmCommand dpsm,
         ModeCommand mode,
         LangCommand lang,
@@ -32,6 +36,7 @@ public class DiscordBot
     {
         _config = config;
         _services = services;
+        _catalogSync = catalogSync;
 
         _client = new DiscordSocketClient(new DiscordSocketConfig
         {
@@ -75,6 +80,7 @@ public class DiscordBot
         await _interactions.AddModulesAsync(Assembly.GetEntryAssembly(), _services);
 
         _client.Ready += RegisterSlashCommandsAsync;
+        _client.Ready += StartAutoSync;
         _client.InteractionCreated += OnInteractionAsync;
         _interactions.InteractionExecuted += OnInteractionExecutedAsync;
         _client.MessageReceived += OnMessageAsync;
@@ -104,6 +110,41 @@ public class DiscordBot
             await _interactions.RegisterCommandsGloballyAsync();
             Console.WriteLine($"[Slash] Registered {_interactions.SlashCommands.Count} commands globally");
         }
+    }
+
+    /// <summary>
+    /// Раз на Catalog:AutoSyncHours (за замовчуванням 24 год) перевіряє нових персонажів
+    /// і пише звіт у лог-канал, якщо щось додалося. 0 — вимкнено.
+    /// </summary>
+    private Task StartAutoSync()
+    {
+        if (_config.AutoSyncHours <= 0 || Interlocked.Exchange(ref _autoSyncStarted, 1) == 1)
+            return Task.CompletedTask;
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromMinutes(1));
+            while (true)
+            {
+                try
+                {
+                    var report = await _catalogSync.SyncAsync();
+                    Console.WriteLine($"[SYNC] Auto sync done:\n{SyncReportFormatter.ToText(report)}");
+
+                    if (report.HasChanges && _config.LogChannelId != 0 &&
+                        await _client.GetChannelAsync(_config.LogChannelId) is IMessageChannel channel)
+                        await channel.SendMessageAsync(embed: SyncReportFormatter.ToEmbed(report));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[SYNC] Auto sync failed: {ex.Message}");
+                }
+
+                await Task.Delay(TimeSpan.FromHours(_config.AutoSyncHours));
+            }
+        });
+
+        return Task.CompletedTask;
     }
 
     private async Task OnInteractionAsync(SocketInteraction interaction)

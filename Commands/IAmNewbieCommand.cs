@@ -22,10 +22,7 @@ public class IAmNewbieCommand
         var lang = _users.GetLang(userId);
         var user = _users.GetSettings(userId);
 
-        var allSurvivors = _store.SurvivorPerks
-            .Select(p => p.name)
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var allSurvivors = _store.SurvivorNames
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var allEntries = _store.SurvivorPerks
@@ -38,7 +35,7 @@ public class IAmNewbieCommand
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var generalPerks = allEntries
-            .Where(IsGeneralEntry)
+            .Where(p => p.IsGeneral)
             .Select(p => p.perk)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -82,14 +79,4 @@ public class IAmNewbieCommand
         );
     }
 
-    private static bool IsGeneralEntry(PerkMeta meta)
-    {
-        if (meta == null)
-            return false;
-
-        var role = meta.role?.Trim().ToLowerInvariant() ?? string.Empty;
-        var ownerName = meta.name?.Trim().ToLowerInvariant() ?? string.Empty;
-
-        return role.Contains("general") || ownerName.Contains("general");
-    }
 }

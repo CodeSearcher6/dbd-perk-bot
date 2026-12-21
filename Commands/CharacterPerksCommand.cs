@@ -34,14 +34,9 @@ public class CharacterPerksCommand
 
         string query = Normalize(args);
 
-        var character = _store.SurvivorPerks
-            .Select(p => p.name)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault(name => Normalize(name) == query)
-            ?? _store.SurvivorPerks
-                .Select(p => p.name)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault(name => Normalize(name).Contains(query));
+        var names = _store.SurvivorNames.ToList();
+        var character = names.FirstOrDefault(name => Normalize(name) == query)
+            ?? names.FirstOrDefault(name => Normalize(name).Contains(query));
 
         if (character == null)
         {

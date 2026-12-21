@@ -31,10 +31,9 @@ public class IHaveCommand
         var user = _users.GetSettings(ctx.UserId);
 
         // ---------- TRY CHARACTER FIRST ----------
-        var survivor = _store.SurvivorPerks
-            .Select(p => p.name)
-            .Distinct()
-            .FirstOrDefault(c => c.ToLower().Contains(query));
+        var names = _store.SurvivorNames.ToList();
+        var survivor = names.FirstOrDefault(c => c.Equals(query, StringComparison.OrdinalIgnoreCase))
+            ?? names.FirstOrDefault(c => c.ToLower().Contains(query));
 
         if (survivor != null)
         {
@@ -70,8 +69,8 @@ public class IHaveCommand
         }
 
         // ---------- IF NOT A SURVIVOR → TRY PERK ----------
-        var perk = _store.SurvivorPerks
-            .FirstOrDefault(p => p.perk.ToLower().Contains(query));
+        var perk = _store.SurvivorPerks.FirstOrDefault(p => p.perk.Equals(query, StringComparison.OrdinalIgnoreCase))
+            ?? _store.SurvivorPerks.FirstOrDefault(p => p.perk.ToLower().Contains(query));
 
         if (perk == null)
         {

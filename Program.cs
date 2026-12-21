@@ -23,6 +23,7 @@ var builder = Host.CreateDefaultBuilder(args)
         services.AddSingleton<DiscordBot>();
 
         services.AddSingleton<PerkStore>();
+        services.AddSingleton<CatalogSyncService>();
         services.AddSingleton<RandomService>();
         services.AddSingleton<BuildGenerator>();
         services.AddSingleton<ImageComposer>();
@@ -49,6 +50,18 @@ var builder = Host.CreateDefaultBuilder(args)
     });
 
 IHost app = builder.Build();
+
+// Привести старі імена у списках користувачів до каталогу
+await app.Services.GetRequiredService<UserSettingsService>()
+    .CanonicalizeNamesAsync(app.Services.GetRequiredService<PerkStore>());
+
+// Консольний режим: `dotnet run -- sync` оновлює каталог і виходить, без Discord
+if (args.Contains("sync", StringComparer.OrdinalIgnoreCase))
+{
+    var report = await app.Services.GetRequiredService<CatalogSyncService>().SyncAsync();
+    Console.WriteLine(DBDPerkBot.Interactions.SyncReportFormatter.ToText(report));
+    return;
+}
 
 var bot = app.Services.GetRequiredService<DiscordBot>();
 await bot.RunAsync();

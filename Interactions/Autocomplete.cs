@@ -31,7 +31,7 @@ public class SurvivorAutocomplete : AutocompleteHandler
         IParameterInfo parameter, IServiceProvider services)
     {
         var store = services.GetRequiredService<PerkStore>();
-        return Task.FromResult(Suggest.From(autocompleteInteraction, store.SurvivorPerks.Select(p => p.name)));
+        return Task.FromResult(Suggest.From(autocompleteInteraction, store.SurvivorNames));
     }
 }
 
@@ -43,7 +43,7 @@ public class SurvivorOrPerkAutocomplete : AutocompleteHandler
         IParameterInfo parameter, IServiceProvider services)
     {
         var store = services.GetRequiredService<PerkStore>();
-        var names = store.SurvivorPerks.Select(p => p.name).Concat(store.SurvivorPerks.Select(p => p.perk));
+        var names = store.SurvivorNames.Concat(store.SurvivorPerks.Select(p => p.perk));
         return Task.FromResult(Suggest.From(autocompleteInteraction, names));
     }
 }

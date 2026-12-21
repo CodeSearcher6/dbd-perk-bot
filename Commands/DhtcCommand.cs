@@ -28,7 +28,12 @@ public class DhtcCommand
             return;
         }
 
-        string name = args.Trim();
+        // Регістр і точне написання не важливі
+        var query = args.Trim();
+        var names = _store.SurvivorNames.ToList();
+        string name = names.FirstOrDefault(n => n.Equals(query, StringComparison.OrdinalIgnoreCase))
+            ?? names.FirstOrDefault(n => n.Contains(query, StringComparison.OrdinalIgnoreCase))
+            ?? query;
         var user = _users.GetSettings(ctx.UserId);
 
         // базовий сурв — не можна
@@ -39,7 +44,7 @@ public class DhtcCommand
         }
 
         var perks = _store.SurvivorPerks
-            .Where(p => p.name == name)
+            .Where(p => !p.IsGeneral && p.name == name)
             .Select(p => p.perk)
             .ToList();
 

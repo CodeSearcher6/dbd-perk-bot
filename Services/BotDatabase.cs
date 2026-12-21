@@ -85,6 +85,33 @@ public class BotDatabase
             tx.Commit();
         }
 
-        // Наступні міграції додавати тут: if (version < 2) { ... PRAGMA user_version = 2; }
+        if (version < 2)
+        {
+            using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                -- Каталог персонажів і перків (оновлюється командою sync)
+                CREATE TABLE IF NOT EXISTS catalog_characters (
+                    name     TEXT PRIMARY KEY,
+                    role     TEXT NOT NULL,          -- survivor | killer
+                    api_id   TEXT,
+                    added_at TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+
+                CREATE TABLE IF NOT EXISTS catalog_perks (
+                    perk      TEXT PRIMARY KEY,
+                    role      TEXT NOT NULL,         -- survivor | killer
+                    character TEXT NOT NULL,         -- ім'я персонажа або 'General'
+                    image     TEXT NOT NULL,         -- ім'я файлу іконки, напр. iconPerks_bond.png
+                    added_at  TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+
+                PRAGMA user_version = 2;";
+            cmd.ExecuteNonQuery();
+            tx.Commit();
+        }
+
+        // Наступні міграції додавати тут: if (version < 3) { ... PRAGMA user_version = 3; }
     }
 }

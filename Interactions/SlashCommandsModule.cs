@@ -12,7 +12,6 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     private readonly ModeCommand _mode;
     private readonly LangCommand _lang;
     private readonly ProfileCommand _profile;
-    private readonly CheckIconsCommand _checkIcons;
     private readonly HelpCommand _help;
     private readonly DhtcCommand _dhtc;
     private readonly DhtpCommand _dhtp;
@@ -24,7 +23,7 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
 
     public SlashCommandsModule(
         DpsmCommand dpsm, ModeCommand mode, LangCommand lang, ProfileCommand profile,
-        CheckIconsCommand checkIcons, HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
+        HelpCommand help, DhtcCommand dhtc, DhtpCommand dhtp,
         IHaveCommand ihave, MissingCommand missing, ResetPerksCommand resetPerks,
         IAmNewbieCommand newbie, CharacterPerksCommand charPerks)
     {
@@ -32,7 +31,6 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         _mode = mode;
         _lang = lang;
         _profile = profile;
-        _checkIcons = checkIcons;
         _help = help;
         _dhtc = dhtc;
         _dhtp = dhtp;
@@ -102,7 +100,4 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
     [SlashCommand("help", "Show help")]
     public Task Help() => Run(c => _help.Execute(c, ""));
 
-    [DefaultMemberPermissions(GuildPermission.Administrator)]
-    [SlashCommand("checkicons", "Admin: check for missing perk icons")]
-    public Task CheckIcons() => Run(c => _checkIcons.Execute(c, ""));
 }
