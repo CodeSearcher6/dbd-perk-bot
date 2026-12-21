@@ -33,6 +33,12 @@ public class PerkStore
         .Select(p => p.name)
         .Distinct(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Імена вбивць без псевдо-персонажа "General".</summary>
+    public IEnumerable<string> KillerNames => KillerPerks
+        .Where(p => !p.IsGeneral)
+        .Select(p => p.name)
+        .Distinct(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Папка, куди sync завантажує нові іконки.</summary>
     public string DownloadedIconsDir { get; }
 

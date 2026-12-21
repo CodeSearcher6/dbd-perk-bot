@@ -10,12 +10,14 @@ public class DpsmCommand
     private readonly ImageComposer _image;
     private readonly UserSettingsService _users;
     private readonly LocaleService _loc;
+    private readonly PerkStore _store;
     private static readonly SemaphoreSlim _buildGate = new(3, 3);
     private static readonly ConcurrentDictionary<ulong, SemaphoreSlim> _userLocks = new();
 
 
-    public DpsmCommand(BuildGenerator generator, ImageComposer image, UserSettingsService users, LocaleService loc)
+    public DpsmCommand(BuildGenerator generator, ImageComposer image, UserSettingsService users, LocaleService loc, PerkStore store)
     {
+        _store = store;
         _generator = generator;
         _image = image;
         _users = users;
@@ -24,6 +26,12 @@ public class DpsmCommand
 
     public async Task Execute(IBotContext ctx, string args)
     {
+        // "/build role:killer [killer]" або "!dpsm killer The Nurse"
+        if (args.StartsWith("killer", StringComparison.OrdinalIgnoreCase))
+        {
+            await ExecuteKiller(ctx, args["killer".Length..].Trim());
+            return;
+        }
 
         var userId = ctx.UserId;
         var userLock = _userLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
@@ -65,4 +73,45 @@ public class DpsmCommand
         }
     }
 
+    private async Task ExecuteKiller(IBotContext ctx, string killerQuery)
+    {
+        var lang = _users.GetLang(ctx.UserId);
+
+        string? killer = null;
+        if (!string.IsNullOrWhiteSpace(killerQuery))
+        {
+            var names = _store.KillerNames.ToList();
+            killer = names.FirstOrDefault(n => n.Equals(killerQuery, StringComparison.OrdinalIgnoreCase))
+                ?? names.FirstOrDefault(n => n.Contains(killerQuery, StringComparison.OrdinalIgnoreCase));
+
+            if (killer == null)
+            {
+                await ctx.ReplyAsync(_loc.T(lang, "KillerNotFound"));
+                return;
+            }
+        }
+
+        if (_store.KillerPerks.Count == 0)
+        {
+            await ctx.ReplyAsync(_loc.T(lang, "KillerNoData"));
+            return;
+        }
+
+        await _buildGate.WaitAsync();
+        try
+        {
+            var perks = _generator.GenerateKiller(killer);
+            var title = killer != null ? $"{killer} Build" : "Random Killer Build";
+
+            var stream = await _image.ComposeCharacterPerksAsync(title, perks);
+            stream.Position = 0;
+
+            await ctx.ReplyFileAsync(stream, "killer-build.png",
+                $"{_loc.T(lang, "BuildReady")}\n{string.Join(", ", perks.Select(p => p.Name))}");
+        }
+        finally
+        {
+            _buildGate.Release();
+        }
+    }
 }

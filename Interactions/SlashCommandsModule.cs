@@ -47,8 +47,12 @@ public class SlashCommandsModule : InteractionModuleBase<SocketInteractionContex
         await command(new InteractionBotContext(Context.Interaction));
     }
 
-    [SlashCommand("build", "Generate a survivor build")]
-    public Task Build() => Run(c => _dpsm.Execute(c, ""));
+    [SlashCommand("build", "Generate a survivor or killer build")]
+    public Task Build(
+        [Summary("role"), Choice("Survivor", "survivor"), Choice("Killer", "killer")] string role = "survivor",
+        [Summary("killer", "Build around this killer (killer builds only)"), Autocomplete(typeof(KillerAutocomplete))]
+        string killer = "")
+        => Run(c => _dpsm.Execute(c, role == "killer" ? $"killer {killer}".Trim() : ""));
 
     [SlashCommand("lang", "Show or change the bot language")]
     public Task Lang(

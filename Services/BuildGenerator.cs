@@ -85,6 +85,35 @@ public class BuildGenerator
         return Task.FromResult(chosen);
     }
 
+    /// <summary>
+    /// Білд вбивці: 4 випадкові перки вбивць. Якщо вказано вбивцю — один перк обов'язково його власний.
+    /// </summary>
+    public List<Perk> GenerateKiller(string? killer)
+    {
+        var all = _perkStore.KillerPerks
+            .GroupBy(p => p.perk)
+            .Select(g => g.First())
+            .ToList();
+
+        var result = new List<PerkMeta>();
+        if (!string.IsNullOrWhiteSpace(killer))
+        {
+            var own = all.Where(p => p.name.Equals(killer, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (own.Count > 0)
+                result.Add(own[_rng.Next(own.Count)]);
+        }
+
+        result.AddRange(all
+            .Where(p => !result.Contains(p))
+            .OrderBy(_ => _rng.NextDouble())
+            .Take(4 - result.Count));
+
+        return result
+            .OrderBy(_ => _rng.NextDouble())
+            .Select(p => new Perk { Name = p.perk, IconPath = p.image })
+            .ToList();
+    }
+
     public async Task<List<Perk>> Generate(string mode, ulong userId)
     {
         var modeLower = mode.ToLower();

@@ -35,6 +35,18 @@ public class SurvivorAutocomplete : AutocompleteHandler
     }
 }
 
+/// <summary>Підказки імен вбивць.</summary>
+public class KillerAutocomplete : AutocompleteHandler
+{
+    public override Task<AutocompletionResult> GenerateSuggestionsAsync(
+        IInteractionContext context, IAutocompleteInteraction autocompleteInteraction,
+        IParameterInfo parameter, IServiceProvider services)
+    {
+        var store = services.GetRequiredService<PerkStore>();
+        return Task.FromResult(Suggest.From(autocompleteInteraction, store.KillerNames));
+    }
+}
+
 /// <summary>Підказки і вижилих, і перків (для /ihave).</summary>
 public class SurvivorOrPerkAutocomplete : AutocompleteHandler
 {
