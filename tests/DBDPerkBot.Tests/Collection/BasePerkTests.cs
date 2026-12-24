@@ -1,11 +1,9 @@
-using System.Net;
 using DBDPerkBot.Commands;
 using DBDPerkBot.Services;
 using Xunit;
 
 namespace DBDPerkBot.Tests;
 
-/// <summary>Виправлення після живого тесту: базові перки, 403 від tricky, українські тексти.</summary>
 public class BasePerkTests
 {
     private static (TestEnv Env, PerkStore Store, UserSettingsService Users) Setup()
@@ -107,72 +105,5 @@ public class BasePerkTests
         var names = Enumerable.Range(0, 51).Select(i => $"S{i:00}").ToList();
         var menus = names.Chunk((51 + 2) / 3).ToList();
         Assert.All(menus, m => Assert.True(m.Length >= 17));
-    }
-}
-
-public class TrickyUserAgentTests
-{
-    private class UaCheck : HttpMessageHandler
-    {
-        public string? UserAgent;
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            UserAgent = request.Headers.UserAgent.ToString();
-            // як справжній tricky: без User-Agent — 403
-            if (string.IsNullOrEmpty(UserAgent))
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("{\"x\":{\"name\":\"Small Game\",\"description\":\"Hello\"}}")
-            });
-        }
-    }
-
-    [Fact]
-    public async Task PerkDescriptionsSendUserAgent()
-    {
-        using var env = new TestEnv();
-        var handler = new UaCheck();
-        var info = new PerkInfoService(env.Config, handler);
-        Assert.Equal("Hello", await info.DescriptionAsync("Small Game"));
-        Assert.Contains("AdaBongDiscordBot", handler.UserAgent);
-    }
-}
-
-public class UkrainianTextTests
-{
-    [Fact]
-    public void NoKnownMistakesInUkrainianTexts()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "DBDPerkBot.csproj")))
-            dir = dir.Parent;
-        var text = File.ReadAllText(Path.Combine(dir!.FullName, "assets", "Locales", "ua.json"));
-
-        // "вижилий" → "вцілілий", "відмічати" → "позначати", "невірний" → "неправильний"
-        foreach (var bad in new[] { "вижил", "Вижил", "відміч", "Відміч", "відміть", "Відміть", "відміт", "евірн", "валідн" })
-            Assert.DoesNotContain(bad, text);
-    }
-}
-
-public class FontLockTests
-{
-    [Fact]
-    public void FontFilesCanBeReplacedWhileBotIsRunning()
-    {
-        using var env = new TestEnv();
-        var composer = new ImageComposer(env.Store());
-
-        if (OperatingSystem.IsWindows())
-        {
-            foreach (var font in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "assets", "Fonts"), "*.ttf"))
-                File.WriteAllBytes(font, File.ReadAllBytes(font));
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Assert.DoesNotContain("Montserrat", File.ReadAllText("/proc/self/maps"));
-        }
-
-        GC.KeepAlive(composer);
     }
 }

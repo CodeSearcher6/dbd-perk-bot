@@ -1,5 +1,4 @@
 using DBDPerkBot.Commands;
-using DBDPerkBot.Services;
 using Xunit;
 
 namespace DBDPerkBot.Tests;
