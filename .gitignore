@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+publish/
+*.user
+.vs/
+.vscode/
+.idea/
+
+# Secrets and local config
+appsettings.Local.json
+.env
+
+# Runtime data (user ids, settings)
+data/
+*.db
+*.db-shm
+*.db-wal
+user_settings.json
+user_settings.json.migrated
+user_settings.json.tmp
+logs/
+stop.flag

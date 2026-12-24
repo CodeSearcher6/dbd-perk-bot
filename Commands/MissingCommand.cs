@@ -13,22 +13,21 @@ public class MissingCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "missing", out _)) return;
 
-        var id = msg.Author.Id;
+        var id = ctx.UserId;
         var lang = _users.GetLang(id);
         var u = _users.GetSettings(id);
 
         if (u.MissingPerks.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "MissingNone"));
+            await ctx.ReplyAsync(_loc.T(lang, "MissingNone"));
             return;
         }
 
         var text = string.Join(", ", u.MissingPerks.OrderBy(x => x));
 
-        await msg.Channel.SendMessageAsync(_loc.T(lang, "MissingList", text));
+        await ctx.ReplyAsync(_loc.T(lang, "MissingList", text));
     }
 }

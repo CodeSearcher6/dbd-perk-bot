@@ -1,228 +1,240 @@
 using DBDPerkBot.Models;
 using DBDPerkBot.Services;
-using SixLabors.Fonts;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp.Drawing.Processing;
-using System.Numerics;
-using Img = SixLabors.ImageSharp.Image;
-using SixColor = SixLabors.ImageSharp.Color;
+using DBDPerkBot.Utils;
+using SkiaSharp;
 
 namespace DBDPerkBot;
 
+/// <summary>
+/// Малює картинку білду / перків персонажа в персиково-помаранчевому стилі.
+/// SkiaSharp (MIT): без ліцензійних ключів, працює на Windows і Linux.
+/// Шрифт Montserrat (SIL OFL) лежить в assets/Fonts.
+/// </summary>
 public class ImageComposer
 {
+    private const int Card = 240;
+    private const int Gap = 44;
+    private const int Pad = 48;
+    private const int Top = 112;
+    private const int Bottom = 84;
+    private const int IconMax = 200;
+    private const float Radius = 26;
+
     private readonly PerkStore _store;
     private readonly string _missingLog;
-    private readonly Font _fontLabel;
-    private readonly Font _fontTitle;
+    private readonly SKTypeface _titleFace;
+    private readonly SKTypeface _labelFace;
 
     public ImageComposer(PerkStore store)
     {
         _store = store;
         _missingLog = Path.Combine(AppContext.BaseDirectory, "missing_icons.txt");
 
-        var fc = new FontCollection();
-        try { fc.AddSystemFonts(); } catch { }
-
-        var localFontPath = Path.Combine(AppContext.BaseDirectory, "assets", "Fonts", "Impact.ttf");
-        if (File.Exists(localFontPath))
-            fc.Add(localFontPath);
-
-        var fam = fc.Families.Any()
-            ? fc.Families.First()
-            : SystemFonts.Collection.Families.First();
-
-        _fontLabel = fam.CreateFont(22, FontStyle.Bold);
-        _fontTitle = fam.CreateFont(52, FontStyle.Bold);
-
+        var fonts = Path.Combine(AppContext.BaseDirectory, "assets", "Fonts");
+        _titleFace = LoadFont(Path.Combine(fonts, "Montserrat-ExtraBold.ttf"), SKFontStyle.Bold);
+        _labelFace = LoadFont(Path.Combine(fonts, "Montserrat-Bold.ttf"), SKFontStyle.Bold);
     }
 
-    public async Task<Stream> ComposeAsync(List<Perk> perks, string mode)
-    {
-        string title = ModeTitles.Get(mode);
-        return await ComposeCardsAsync(perks, title);
-    }
+    private static SKTypeface LoadFont(string path, SKFontStyle fallbackStyle)
+        => (File.Exists(path) ? SKTypeface.FromFile(path) : null)
+           ?? SKTypeface.FromFamilyName("Segoe UI", fallbackStyle)
+           ?? SKTypeface.Default;
 
-    public async Task<Stream> ComposeCharacterPerksAsync(string characterName, List<Perk> perks)
-    {
-        return await ComposeCardsAsync(perks, characterName);
-    }
+    public Task<Stream> ComposeAsync(List<Perk> perks, string mode)
+        => ComposeCardsAsync(perks, ModeTitles.Get(mode));
+
+    public Task<Stream> ComposeCharacterPerksAsync(string characterName, List<Perk> perks)
+        => ComposeCardsAsync(perks, characterName);
 
     private async Task<Stream> ComposeCardsAsync(List<Perk> perks, string title)
     {
-        const int card = 256;
-        const int gap = 48;
-        const int pad = 32;
-        const int top = 96;
-        const int bottom = 74;
+        int cardsWidth = perks.Count * Card + Math.Max(0, perks.Count - 1) * Gap;
+        int width = Math.Max(1100, cardsWidth + Pad * 2);
+        int height = Top + Card + Bottom;
 
-        int cardsWidth = perks.Count * card + (perks.Count - 1) * gap;
-        int width = Math.Max(1100, cardsWidth + pad * 2);
-        int height = top + card + bottom;
+        using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        var canvas = surface.Canvas;
 
-        using var canvas = new Image<Rgba32>(width, height, new Rgba32(10, 10, 10));
-
-        DrawTitle(canvas, title);
-        ApplyVignette(canvas);
+        DrawBackground(canvas, width, height);
+        DrawTitle(canvas, width, title);
 
         int x = (width - cardsWidth) / 2;
-        int y = top;
-
         for (int i = 0; i < perks.Count; i++)
         {
-            using var cardImg = await RenderPerkCardAsync(perks[i], card, card);
-            canvas.Mutate(c => c.DrawImage(cardImg, new Point(x, y), 1f));
-
-            string text = $"{i + 1}. {perks[i].Name}";
-
-            canvas.Mutate(c => c.DrawText(
-                new TextOptions(_fontLabel)
-                {
-                    Origin = new Vector2(x + card / 2f, y + card + 12),
-                    HorizontalAlignment = HorizontalAlignment.Center
-                },
-                text,
-                SixColor.White
-            ));
-
-            x += card + gap;
+            await DrawPerkCardAsync(canvas, perks[i], i + 1, x, Top);
+            DrawLabel(canvas, perks[i].Name, x + Card / 2f, Top + Card + 22, Card + Gap - 12);
+            x += Card + Gap;
         }
 
+        DrawWatermark(canvas, width, height);
+
+        using var image = surface.Snapshot();
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+
         var ms = new MemoryStream();
-        await canvas.SaveAsPngAsync(ms);
-        await ms.FlushAsync();
+        data.SaveTo(ms);
         ms.Position = 0;
         return ms;
     }
 
-    private void DrawTitle(Image<Rgba32> img, string text)
+    // ---------- Фон і заголовок ----------
+
+    private static void DrawBackground(SKCanvas canvas, int w, int h)
     {
-        img.Mutate(ctx =>
+        using (var bg = new SKPaint())
         {
-            ctx.Fill(new Rgba32(45, 0, 80, 220), new Rectangle(0, 0, img.Width, 60));
-            var center = new PointF(img.Width / 2f, 5);
+            bg.Shader = SKShader.CreateLinearGradient(
+                new SKPoint(0, 0), new SKPoint(0, h),
+                new[] { BotStyle.BgTop, BotStyle.BgBottom }, null, SKShaderTileMode.Clamp);
+            canvas.DrawRect(0, 0, w, h, bg);
+        }
 
-            for (int i = 0; i < 6; i++)
-            {
-                ctx.DrawText(
-                    new TextOptions(_fontTitle)
-                    {
-                        Origin = new Vector2(center.X + i - 2, center.Y + i - 2),
-                        HorizontalAlignment = HorizontalAlignment.Center
-                    },
-                    text,
-                    SixColor.FromRgba(180, 100, 255, (byte)(90 - i * 12))
-                );
-            }
-
-            ctx.DrawText(
-                new TextOptions(_fontTitle)
-                {
-                    Origin = center,
-                    HorizontalAlignment = HorizontalAlignment.Center
-                },
-                text,
-                SixColor.ParseHex("#C77BFF")
-            );
-        });
+        // тепле світіння за картками
+        using var glow = new SKPaint();
+        glow.Shader = SKShader.CreateRadialGradient(
+            new SKPoint(w / 2f, Top + Card / 2f), w * 0.55f,
+            new[] { BotStyle.Orange.WithAlpha(46), BotStyle.Orange.WithAlpha(0) }, null, SKShaderTileMode.Clamp);
+        canvas.DrawRect(0, 0, w, h, glow);
     }
 
-    private void ApplyVignette(Image<Rgba32> img)
+    private void DrawTitle(SKCanvas canvas, int width, string text)
     {
-        int w = img.Width, h = img.Height;
+        text = text.Replace('_', ' ').ToUpperInvariant();
 
-        img.ProcessPixelRows(rows =>
+        using var font = new SKFont(_titleFace, 44) { Subpixel = true };
+        FitFont(font, text, width - Pad * 2, 28);
+
+        float textWidth = font.MeasureText(text);
+        float cx = width / 2f;
+        float baseline = 64;
+
+        // м'яка тінь-світіння
+        using (var shadow = new SKPaint { IsAntialias = true, Color = BotStyle.OrangeDeep.WithAlpha(150) })
         {
-            var center = new Vector2(w / 2f, h / 2f);
-            float maxDist = (float)Math.Sqrt(center.X * center.X + center.Y * center.Y);
+            shadow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 8);
+            canvas.DrawText(text, cx, baseline + 2, SKTextAlign.Center, font, shadow);
+        }
 
-            for (int y = 0; y < h; y++)
-            {
-                Span<Rgba32> row = rows.GetRowSpan(y);
-                for (int x = 0; x < w; x++)
-                {
-                    float d = Math.Abs(Vector2.Distance(center, new Vector2(x, y)) / maxDist);
-                    float v = Math.Min(d * 1.4f, 1f);
-                    byte dark = (byte)(v * 140);
+        using (var fill = new SKPaint { IsAntialias = true })
+        {
+            fill.Shader = SKShader.CreateLinearGradient(
+                new SKPoint(cx - textWidth / 2, 0), new SKPoint(cx + textWidth / 2, 0),
+                new[] { BotStyle.PeachLight, BotStyle.Peach, BotStyle.Orange }, new[] { 0f, 0.45f, 1f },
+                SKShaderTileMode.Clamp);
+            canvas.DrawText(text, cx, baseline, SKTextAlign.Center, font, fill);
+        }
 
-                    row[x].R = (byte)Math.Max(row[x].R - dark, 0);
-                    row[x].G = (byte)Math.Max(row[x].G - dark, 0);
-                    row[x].B = (byte)Math.Max(row[x].B - dark, 0);
-                }
-            }
-        });
+        // акцентна лінія під заголовком
+        using var accent = new SKPaint { IsAntialias = true };
+        accent.Shader = SKShader.CreateLinearGradient(
+            new SKPoint(cx - 60, 0), new SKPoint(cx + 60, 0),
+            new[] { BotStyle.Peach, BotStyle.OrangeDeep }, null, SKShaderTileMode.Clamp);
+        canvas.DrawRoundRect(SKRect.Create(cx - 60, baseline + 16, 120, 5), 2.5f, 2.5f, accent);
     }
 
-    private async Task<Image<Rgba32>> RenderPerkCardAsync(Perk perk, int w, int h)
+    // ---------- Картка перка ----------
+
+    private async Task DrawPerkCardAsync(SKCanvas canvas, Perk perk, int number, int x, int y)
     {
-        var card = new Image<Rgba32>(w, h, new Rgba32(25, 25, 25));
+        var rect = SKRect.Create(x, y, Card, Card);
+        var rrect = new SKRoundRect(rect, Radius);
 
-        var path = _store.ResolveIcon(perk.IconPath);
-        Image<Rgba32>? icon;
+        // світіння під карткою
+        using (var glow = new SKPaint { IsAntialias = true, Color = BotStyle.Orange.WithAlpha(90) })
+        {
+            glow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14);
+            canvas.DrawRoundRect(rrect, glow);
+        }
 
-        if (path != null && File.Exists(path))
-            icon = await Img.LoadAsync<Rgba32>(path);
+        using (var fill = new SKPaint { IsAntialias = true })
+        {
+            fill.Shader = SKShader.CreateLinearGradient(
+                new SKPoint(x, y), new SKPoint(x, y + Card),
+                new[] { BotStyle.CardFill, BotStyle.CardFillDark }, null, SKShaderTileMode.Clamp);
+            canvas.DrawRoundRect(rrect, fill);
+        }
+
+        using var icon = await LoadIconAsync(perk);
+        if (icon != null)
+        {
+            float ratio = Math.Min((float)IconMax / icon.Width, (float)IconMax / icon.Height);
+            float newW = icon.Width * ratio;
+            float newH = icon.Height * ratio;
+            using var img = SKImage.FromBitmap(icon);
+            canvas.DrawImage(img, SKRect.Create(x + (Card - newW) / 2f, y + (Card - newH) / 2f, newW, newH),
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        }
         else
         {
-            try { await File.AppendAllTextAsync(_missingLog, $"{DateTime.Now} | {perk.IconPath} ({perk.Name})\n"); } catch { }
-            icon = MakePlaceholderIcon(224, 224);
+            using var q = new SKFont(_titleFace, 96);
+            using var qp = new SKPaint { IsAntialias = true, Color = BotStyle.Peach.WithAlpha(110) };
+            canvas.DrawText("?", x + Card / 2f, y + Card / 2f + 34, SKTextAlign.Center, q, qp);
         }
 
-        const int max = 224;
-        float ratio = Math.Min((float)max / icon.Width, (float)max / icon.Height);
-        int newW = (int)(icon.Width * ratio);
-        int newH = (int)(icon.Height * ratio);
-
-        int offsetX = (w - newW) / 2;
-        int offsetY = (h - newH) / 2 + 4;
-
-        icon.Mutate(i => i.Resize(newW, newH));
-        card.Mutate(c => c.DrawImage(icon, new Point(offsetX, offsetY), 1f));
-
-        for (int i = 0; i < 6; i++)
+        // градієнтна рамка
+        using (var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3.5f })
         {
-            card.Mutate(c => c.Draw(SixColor.FromRgba(180, 80, 255, (byte)(120 - i * 18)), 2.5f,
-                new Rectangle(i, i, w - 2 * i - 1, h - 2 * i - 1)));
+            border.Shader = SKShader.CreateLinearGradient(
+                new SKPoint(x, y), new SKPoint(x + Card, y + Card),
+                new[] { BotStyle.PeachLight, BotStyle.Orange, BotStyle.OrangeDeep }, new[] { 0f, 0.5f, 1f },
+                SKShaderTileMode.Clamp);
+            var inset = new SKRoundRect(SKRect.Inflate(rect, -1.75f, -1.75f), Radius - 1.75f);
+            canvas.DrawRoundRect(inset, border);
         }
 
-        for (int i = 0; i < 4; i++)
-        {
-            card.Mutate(c => c.Draw(SixColor.FromRgba(255, 210, 80, (byte)(90 - i * 20)), 1.8f,
-                new Rectangle(i + 2, i + 2, w - (i + 2) * 2 - 1, h - (i + 2) * 2 - 1)));
-        }
-
-        card.Mutate(c => c.Draw(SixColor.FromRgb(160, 0, 255), 4, new Rectangle(0, 0, w - 1, h - 1)));
-
-        icon.Dispose();
-        return card;
+        DrawNumberBadge(canvas, number, x + 26, y + 26);
     }
 
-    private void ApplyFilmGrain(Image<Rgba32> img)
+    private void DrawNumberBadge(SKCanvas canvas, int number, float cx, float cy)
     {
-        Random rnd = new Random();
-
-        img.ProcessPixelRows(rows =>
+        const float r = 17;
+        using (var fill = new SKPaint { IsAntialias = true })
         {
-            for (int y = 0; y < img.Height; y++)
-            {
-                Span<Rgba32> row = rows.GetRowSpan(y);
-                for (int x = 0; x < row.Length; x++)
-                {
-                    int n = rnd.Next(-5, 6);
-                    row[x].R = (byte)Math.Max(0, Math.Min(255, row[x].R + n));
-                    row[x].G = (byte)Math.Max(0, Math.Min(255, row[x].G + n));
-                    row[x].B = (byte)Math.Max(0, Math.Min(255, row[x].B + n));
-                }
-            }
-        });
+            fill.Shader = SKShader.CreateLinearGradient(
+                new SKPoint(cx - r, cy - r), new SKPoint(cx + r, cy + r),
+                new[] { BotStyle.Peach, BotStyle.Orange }, null, SKShaderTileMode.Clamp);
+            canvas.DrawCircle(cx, cy, r, fill);
+        }
+
+        using var font = new SKFont(_titleFace, 18);
+        using var ink = new SKPaint { IsAntialias = true, Color = BotStyle.Ink };
+        var m = font.Metrics;
+        canvas.DrawText(number.ToString(), cx, cy - (m.Ascent + m.Descent) / 2, SKTextAlign.Center, font, ink);
     }
 
-    private static Image<Rgba32> MakePlaceholderIcon(int w, int h)
+    private void DrawLabel(SKCanvas canvas, string text, float cx, float top, float maxWidth)
     {
-        var img = new Image<Rgba32>(w, h, new Rgba32(40, 40, 40));
-        img.Mutate(c => c.Draw(SixColor.White, 3, new Rectangle(0, 0, w - 1, h - 1)));
-        return img;
+        using var font = new SKFont(_labelFace, 21) { Subpixel = true };
+        FitFont(font, text, maxWidth, 13);
+        using var paint = new SKPaint { IsAntialias = true, Color = BotStyle.PeachLight };
+        canvas.DrawText(text, cx, top - font.Metrics.Ascent, SKTextAlign.Center, font, paint);
+    }
+
+    private void DrawWatermark(SKCanvas canvas, int w, int h)
+    {
+        using var font = new SKFont(_labelFace, 13);
+        using var paint = new SKPaint { IsAntialias = true, Color = BotStyle.Peach.WithAlpha(90) };
+        canvas.DrawText("ADA BONG", w - 18, h - 14, SKTextAlign.Right, font, paint);
+    }
+
+    /// <summary>Зменшує шрифт, поки текст не влізе в ширину.</summary>
+    private static void FitFont(SKFont font, string text, float maxWidth, float minSize)
+    {
+        while (font.Size > minSize && font.MeasureText(text) > maxWidth)
+            font.Size -= 1;
+    }
+
+    private async Task<SKBitmap?> LoadIconAsync(Perk perk)
+    {
+        var path = _store.ResolveIcon(perk.IconPath);
+        if (path != null && File.Exists(path))
+        {
+            var bmp = SKBitmap.Decode(path);
+            if (bmp != null)
+                return bmp;
+        }
+
+        try { await File.AppendAllTextAsync(_missingLog, $"{DateTime.Now} | {perk.IconPath} ({perk.Name})\n"); } catch { }
+        return null;
     }
 }

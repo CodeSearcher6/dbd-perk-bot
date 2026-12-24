@@ -45,20 +45,21 @@ public class BuildGenerator
             .Take(4)
             .ToList();
 
-        // Спочатку добиваємо з перків, що юзер має
-        while (res.Count < 4 && ownedFallback.Count > 0)
+        // Спочатку добиваємо з перків, що юзер має, потім з повного пулу.
+        // Беремо перемішані унікальні кандидати, а не випадкові спроби в циклі:
+        // інакше, якщо унікальних перків менше 4, цикл ніколи не закінчувався.
+        foreach (var source in new[] { ownedFallback, fallback })
         {
-            var add = ownedFallback[_rng.Next(ownedFallback.Count)];
-            if (!res.Any(x => x.Name == add.Name))
-                res.Add(add);
-        }
+            var candidates = source
+                .Where(p => !res.Any(x => x.Name == p.Name))
+                .GroupBy(p => p.Name)
+                .Select(g => g.First())
+                .OrderBy(_ => _rng.NextDouble())
+                .Take(4 - res.Count);
 
-        // Якщо все ще не вистачає — тоді вже з повного пулу
-        while (res.Count < 4 && fallback.Count > 0)
-        {
-            var add = fallback[_rng.Next(fallback.Count)];
-            if (!res.Any(x => x.Name == add.Name))
-                res.Add(add);
+            res.AddRange(candidates);
+            if (res.Count >= 4)
+                break;
         }
 
         return res;
@@ -82,6 +83,42 @@ public class BuildGenerator
 
 
         return Task.FromResult(chosen);
+    }
+
+    /// <summary>
+    /// Білд вбивці: 4 випадкові перки вбивць. Якщо вказано вбивцю — один перк обов'язково його власний.
+    /// </summary>
+    public List<Perk> GenerateKiller(string? killer, ulong userId = 0)
+    {
+        var all = _perkStore.KillerPerks
+            .GroupBy(p => p.perk)
+            .Select(g => g.First())
+            .ToList();
+
+        // перки, яких гравець не має, не пропонуємо; якщо він позначив свої перки вбивць — беремо лише їх
+        var u = _users.GetSettings(userId);
+        all = all.Where(p => !u.MissingPerks.Contains(p.perk)).ToList();
+        var owned = all.Where(p => p.IsGeneral || u.OwnedPerks.Contains(p.perk)).ToList();
+        if (owned.Count(p => !p.IsGeneral) > 0 && owned.Count >= 4)
+            all = owned;
+
+        var result = new List<PerkMeta>();
+        if (!string.IsNullOrWhiteSpace(killer))
+        {
+            var own = all.Where(p => p.name.Equals(killer, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (own.Count > 0)
+                result.Add(own[_rng.Next(own.Count)]);
+        }
+
+        result.AddRange(all
+            .Where(p => !result.Contains(p))
+            .OrderBy(_ => _rng.NextDouble())
+            .Take(4 - result.Count));
+
+        return result
+            .OrderBy(_ => _rng.NextDouble())
+            .Select(p => new Perk { Name = p.perk, IconPath = p.image })
+            .ToList();
     }
 
     public async Task<List<Perk>> Generate(string mode, ulong userId)

@@ -8,22 +8,23 @@ public class DhtpCommand
 {
     private readonly UserSettingsService _users;
     private readonly LocaleService _loc;
+    private readonly PerkStore _store;
 
-    public DhtpCommand(UserSettingsService users, LocaleService loc)
+    public DhtpCommand(UserSettingsService users, LocaleService loc, PerkStore store)
     {
         _users = users;
         _loc = loc;
+        _store = store;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "dhtp", out var args)) return;
 
-        var lang = _users.GetLang(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
 
         if (string.IsNullOrWhiteSpace(args))
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "DhtpNothingParsed"));
+            await ctx.ReplyAsync(_loc.T(lang, "DhtpNothingParsed"));
             return;
         }
 
@@ -41,15 +42,15 @@ public class DhtpCommand
 
         if (parsed.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "DhtpNothingParsed"));
+            await ctx.ReplyAsync(_loc.T(lang, "DhtpNothingParsed"));
             return;
         }
 
-        var user = _users.GetSettings(msg.Author.Id);
+        var user = _users.GetSettings(ctx.UserId);
 
         if (user.LastRolledPerks.Count == 0)
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "Dhtp_Warn"));
+            await ctx.ReplyAsync(_loc.T(lang, "Dhtp_Warn"));
             return;
         }
 
@@ -57,25 +58,36 @@ public class DhtpCommand
         if (parsed.Any(i => i < 0 || i >= user.LastRolledPerks.Count))
         {
             var wrong = string.Join(", ", indexesRaw);
-            await msg.Channel.SendMessageAsync(
+            await ctx.ReplyAsync(
                 _loc.T(lang, "DhtpInvalidRange", user.LastRolledPerks.Count, wrong)
             );
             return;
         }
 
-        foreach (var i in parsed)
+        var skipped = new List<string>();
+        int saved = 0;
+        foreach (var i in parsed.Distinct())
         {
             var perk = user.LastRolledPerks[i];
 
-            if (DbDConstants.BasePerks.Contains(perk))
-                continue; // базові не чіпаємо
+            // базові й загальні перки є в усіх — їх не можна позначити відсутніми
+            if (_store.IsAlwaysOwned(perk))
+            {
+                skipped.Add(perk);
+                continue;
+            }
 
             user.MissingPerks.Add(perk);
             user.OwnedPerks.Remove(perk);
+            saved++;
         }
 
-        await _users.SaveAsync(msg.Author.Id);
+        if (saved > 0)
+            await _users.SaveAsync(ctx.UserId);
 
-        await msg.Channel.SendMessageAsync(_loc.T(lang, "DhtpSaved"));
+        var reply = saved > 0 ? _loc.T(lang, "DhtpSaved") : "";
+        if (skipped.Count > 0)
+            reply = (reply + "\n" + _loc.T(lang, "DhtpSkippedBase", string.Join(", ", skipped))).Trim();
+        await ctx.ReplyAsync(reply);
     }
 }

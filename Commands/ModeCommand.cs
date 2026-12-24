@@ -18,20 +18,19 @@ public class ModeCommand
         _loc = loc;
     }
 
-    public async Task Handle(SocketMessage msg)
+    public async Task Execute(IBotContext ctx, string args)
     {
-        if (!CommandParser.TryMatch(msg.Content, "mode", out var args)) return;
 
         var parts = string.IsNullOrWhiteSpace(args)
             ? Array.Empty<string>()
             : args.Split(" ", StringSplitOptions.RemoveEmptyEntries);
 
-        var lang = _users.GetLang(msg.Author.Id);
+        var lang = _users.GetLang(ctx.UserId);
 
         if (parts.Length == 0)
         {
-            var current = _users.GetMode(msg.Author.Id);
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "ModeCurrent", current));
+            var current = _users.GetMode(ctx.UserId);
+            await ctx.ReplyAsync(_loc.T(lang, "ModeCurrent", current));
             return;
         }
 
@@ -42,12 +41,12 @@ public class ModeCommand
 
         if (!ValidModes.Contains(mode) && mode != "random")
         {
-            await msg.Channel.SendMessageAsync(_loc.T(lang, "ModeUsage"));
+            await ctx.ReplyAsync(_loc.T(lang, "ModeUsage"));
             return;
         }
 
-        _users.SetMode(msg.Author.Id, mode);
-        await msg.Channel.SendMessageAsync(_loc.T(lang, "ModeSet", mode));
+        _users.SetMode(ctx.UserId, mode);
+        await ctx.ReplyAsync(_loc.T(lang, "ModeSet", mode));
     }
 
 }
