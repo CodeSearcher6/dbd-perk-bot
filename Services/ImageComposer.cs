@@ -35,8 +35,9 @@ public class ImageComposer
         _labelFace = LoadFont(Path.Combine(fonts, "Montserrat-Bold.ttf"), SKFontStyle.Bold);
     }
 
+    // Читаємо шрифт у пам'ять: SKTypeface.FromFile тримає файл відкритим, поки бот працює, і нова збірка не може його замінити
     private static SKTypeface LoadFont(string path, SKFontStyle fallbackStyle)
-        => (File.Exists(path) ? SKTypeface.FromFile(path) : null)
+        => (File.Exists(path) ? SKTypeface.FromData(SKData.CreateCopy(File.ReadAllBytes(path))) : null)
            ?? SKTypeface.FromFamilyName("Segoe UI", fallbackStyle)
            ?? SKTypeface.Default;
 
