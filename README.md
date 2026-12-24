@@ -155,7 +155,7 @@ You can't use it for commercial purpose!
 dotnet test tests/DBDPerkBot.Tests
 ```
 
-Тести перевіряють розбір команд, `/news` (з фейковим Steam API), міграції бази, збереження користувачів, метрики, білд тижня, `/best`, ролі перків, імпорт паку іконок, перемикач Pro і команди для вбивць (`/ihave`, `/donthave-survivor`, `/survivor-perks`, `/build role:Killer`, `/best role:Killer`). Токен їм не потрібен. Інтернет теж: лише `/best` пробує взяти статистику Отздарви, а без мережі тест усе одно проходить.
+Токен їм не потрібен. Інтернет теж: лише `/best` пробує взяти статистику Отздарви, а без мережі тест усе одно проходить. Що покрито, а що ні: [tests/DBDPerkBot.Tests/README.md](tests/DBDPerkBot.Tests/README.md).
 
 ## Зручності
 
